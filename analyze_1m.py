@@ -1,4 +1,4 @@
-"""Comprehensive quantitative analysis & publication plots for the 1M-step 3-seed E3B study (39 runs)."""
+"""Comprehensive quantitative analysis & publication plots for the 1M-step 3-seed E3B study (66 runs)."""
 from __future__ import annotations
 
 import json
@@ -30,7 +30,18 @@ CMDP_ORDER = [
     "cmdp_ddqn",
     "cmdp_e3b",
 ]
-ALL_ORDER = STD_ORDER + CMDP_ORDER
+DIAG_ORDER = [
+    "r1_sparse_ddqn",
+    "r1_sparse_e3b",
+    "r2_clip_ddqn",
+    "r2_clip_e3b",
+    "r3_death_ddqn",
+    "r3_death_e3b",
+    "g97_ddqn",
+    "g97_e3b",
+    "rep_fresh_e3b",
+]
+ALL_ORDER = STD_ORDER + CMDP_ORDER + DIAG_ORDER
 
 META = {
     "ddqn": ("DDQN Baseline", "#4C566A", "--", 2.3),
@@ -46,6 +57,15 @@ META = {
     "e3b_q_encoder": ("Ablation: Q-Net Encoder", "#E67700", "-.", 2.0),
     "cmdp_ddqn": ("CMDP DDQN (4-Stage Train)", "#D9480F", "--", 2.4),
     "cmdp_e3b": ("CMDP E3B (4-Stage Train)", "#1971C2", "-", 2.6),
+    "r1_sparse_ddqn": ("Sparse 1000px: DDQN", "#4C566A", "--", 2.3),
+    "r1_sparse_e3b": ("Sparse 1000px: E3B", "#C92A2A", "-", 2.7),
+    "r2_clip_ddqn": ("Clip r/10: DDQN", "#69DB7C", "--", 2.2),
+    "r2_clip_e3b": ("Clip r/10: E3B", "#2B8A3E", "-", 2.7),
+    "r3_death_ddqn": ("DeathPen -75: DDQN", "#FCC419", "--", 2.2),
+    "r3_death_e3b": ("DeathPen -75: E3B", "#D9480F", "-", 2.6),
+    "g97_ddqn": ("Gamma=0.97: DDQN", "#B197FC", "--", 2.2),
+    "g97_e3b": ("Gamma=0.97: E3B", "#5F3DC4", "-", 2.6),
+    "rep_fresh_e3b": ("Replay Fresh E3B (tau=8k)", "#0CA678", "-", 2.6),
 }
 SEEDS = [2, 3, 5]
 
@@ -277,14 +297,16 @@ def main() -> None:
             )
 
     md_parts = [
-        "# 1M-Step 3-Seed E3B Study Summary (13 Methods × 3 Seeds = 39 Runs)",
+        "# 1M-Step 3-Seed E3B Study Summary (22 Methods × 3 Seeds = 66 Runs)",
         "\n## 1. Standard `1-1` Training Protocol (11 Methods × 3 Seeds = 33 Runs)\n",
         *build_std_table(data, STD_ORDER),
         "\n## 2. CMDP Multi-Stage Control (`{1-1, 1-2, 4-1, 5-1}` -> Strictly Unseen `1-3, 2-1, 3-1`; 6 Runs)\n",
         *build_cmdp_table(data),
+        "\n## 3. Diagnostic Ablations: 3 Reward + 1 Gamma + 1 Replay (9 Methods × 3 Seeds = 27 Runs)\n",
+        *build_std_table(data, ["ddqn", "e3b_l2_anneal", *DIAG_ORDER]),
     ]
     if unseen is not None:
-        md_parts.append("\n## 3. Multi-Stage Held-Out Suite (`1-3, 1-4, 2-1, 3-1, 4-1, 5-1`)")
+        md_parts.append("\n## 4. Multi-Stage Held-Out Suite (`1-3, 1-4, 2-1, 3-1, 4-1, 5-1`)")
         md_parts.extend(build_unseen_suite_tables(unseen))
 
     md_text = "\n".join(md_parts) + "\n"
@@ -442,7 +464,108 @@ def main() -> None:
         ncol=2,
     )
 
-    print(f"\nSaved all updated 39-run figures & summary to {OUT_DIR.resolve()}")
+    # Figure 6: Diagnostic Ablations Learning Curves (2x3: Sparse X, Sparse ExtRet, Clip Stages, DeathPen Stages, Gamma=0.97 Stages, Replay Fresh TD Loss)
+    def _plot_ax(ax, methods: list[str], key: str, ylabel: str, title: str):
+        for m in methods:
+            seed_rows = [data[m][s] for s in SEEDS if s in data[m]]
+            if not seed_rows:
+                continue
+            step_sets = [{r["env_steps"] for r in rows if r.get(key) is not None} for rows in seed_rows]
+            if not step_sets or not all(step_sets):
+                continue
+            steps = sorted(set.intersection(*step_sets))
+            if not steps:
+                continue
+            arr = np.array([
+                [{r["env_steps"]: float(r[key]) for r in rows if r.get(key) is not None}[st] for st in steps]
+                for rows in seed_rows
+            ])
+            mean = arr.mean(axis=0)
+            std = arr.std(axis=0, ddof=1) if arr.shape[0] > 1 else np.zeros_like(mean)
+            label, color, ls, lw = META[m]
+            xs = np.array(steps) / 1e3
+            ax.plot(xs, mean, label=label, color=color, linestyle=ls, linewidth=lw)
+            ax.fill_between(xs, mean - std, mean + std, color=color, alpha=0.14)
+        ax.set_title(title, fontsize=10.5, fontweight="bold")
+        ax.set_xlabel("Environment Steps (thousands)")
+        ax.set_ylabel(ylabel)
+        ax.legend(fontsize=7.8, loc="best", frameon=True)
+        ax.grid(True, alpha=0.25)
+
+    fig, axes = plt.subplots(2, 3, figsize=(17.0, 9.2), dpi=170)
+    _plot_ax(axes[0, 0], ["r1_sparse_ddqn", "r1_sparse_e3b"], "train_ep_max_x_mean",
+             "Online Ep. Mean Max X (px)", "R1 Sparse (1000px): E3B 2.32× Distance")
+    axes[0, 0].axhline(1000, color="#868E96", linestyle=":", linewidth=1.2, label="1st Milestone (1000px)")
+    axes[0, 0].legend(fontsize=7.8, loc="upper left", frameon=True)
+    _plot_ax(axes[0, 1], ["r1_sparse_ddqn", "r1_sparse_e3b"], "train_ep_ext_ret",
+             "True Env Extrinsic Return", "R1 Sparse (1000px): E3B 2.61× True Return")
+    _plot_ax(axes[0, 2], ["ddqn", "e3b_l2_anneal", "r2_clip_ddqn", "r2_clip_e3b"], "stages_cleared",
+             "Full-Game Stages Cleared", "R2 Clipped r/10: Boosts Final Stages (1.67)")
+    _plot_ax(axes[1, 0], ["ddqn", "r3_death_ddqn", "r3_death_e3b"], "stages_cleared",
+             "Full-Game Stages Cleared", "R3 High Death Penalty (-75): Stages Cleared")
+    _plot_ax(axes[1, 1], ["ddqn", "e3b_l2_anneal", "g97_ddqn", "g97_e3b"], "stages_cleared",
+             "Full-Game Stages Cleared", "Gamma=0.97 vs 0.90: E3B Prevents Collapse")
+    _plot_ax(axes[1, 2], ["ddqn", "e3b", "e3b_l2_anneal", "rep_fresh_e3b"], "loss",
+             "Smooth-L1 TD Loss", "Replay Freshness (tau=8k): Lowest TD Loss (1.74)")
+    fig.suptitle("Diagnostic Ablations: Reward Design, Discount Horizon & Off-Policy Replay (1M Steps, 3 Seeds)",
+                 fontsize=13, fontweight="bold", y=1.01)
+    fig.tight_layout()
+    fig.savefig(OUT_DIR / "ablation_diag_curves.png", bbox_inches="tight")
+    plt.close(fig)
+
+    # Figure 7: Matched-Pair DDQN vs E3B Bar Chart across Diagnostic Regimes (1x3)
+    regimes = [
+        ("Default\n(γ=0.90)", "ddqn", "e3b_l2_anneal"),
+        ("R1: Sparse\n(1000px)", "r1_sparse_ddqn", "r1_sparse_e3b"),
+        ("R2: Clip\n(r/10)", "r2_clip_ddqn", "r2_clip_e3b"),
+        ("R3: Death\n(-75)", "r3_death_ddqn", "r3_death_e3b"),
+        ("γ=0.97\n(Unclip)", "g97_ddqn", "g97_e3b"),
+        ("Replay\n(τ=8k)", "ddqn", "rep_fresh_e3b"),
+    ]
+    rx = np.arange(len(regimes))
+    w = 0.37
+    fig, axes = plt.subplots(1, 3, figsize=(16.8, 5.2), dpi=170)
+
+    def _pair_stats(fn):
+        dm, ds, em, es = [], [], [], []
+        for _, md, me in regimes:
+            dv = [fn(data[md][s]) for s in SEEDS]
+            ev = [fn(data[me][s]) for s in SEEDS]
+            dm.append(np.mean(dv)); ds.append(np.std(dv, ddof=1))
+            em.append(np.mean(ev)); es.append(np.std(ev, ddof=1))
+        return dm, ds, em, es
+
+    dm, ds, em, es = _pair_stats(lambda r: mean_over_range(r, "train_ep_max_x_mean", 500_000, 1_000_000))
+    axes[0].bar(rx - w/2, dm, w, yerr=ds, capsize=3.5, color="#4C566A", alpha=0.9, label="Matched DDQN")
+    axes[0].bar(rx + w/2, em, w, yerr=es, capsize=3.5, color="#0B7285", alpha=0.92, label="E3B (L2+Anneal)")
+    axes[0].set_title("Late-500k Online Mean Max X (px)", fontsize=11, fontweight="bold")
+    axes[0].set_ylabel("Mean Episode Max X (px)")
+    axes[0].set_xticks(rx); axes[0].set_xticklabels([r[0] for r in regimes], fontsize=8.5)
+    axes[0].legend(fontsize=8.5); axes[0].grid(axis="y", alpha=0.25)
+
+    dm, ds, em, es = _pair_stats(lambda r: r[-1]["stages_cleared"])
+    axes[1].bar(rx - w/2, dm, w, yerr=ds, capsize=3.5, color="#4C566A", alpha=0.9, label="Matched DDQN")
+    axes[1].bar(rx + w/2, em, w, yerr=es, capsize=3.5, color="#0B7285", alpha=0.92, label="E3B (L2+Anneal)")
+    axes[1].set_title("Final Full-Game Stages Cleared (1M Steps)", fontsize=11, fontweight="bold")
+    axes[1].set_ylabel("Stages Cleared (final.pt)")
+    axes[1].set_ylim(0, 2.4)
+    axes[1].set_xticks(rx); axes[1].set_xticklabels([r[0] for r in regimes], fontsize=8.5)
+    axes[1].legend(fontsize=8.5); axes[1].grid(axis="y", alpha=0.25)
+
+    dm, ds, em, es = _pair_stats(lambda r: max(x["game_score"] for x in r) / 1e3)
+    axes[2].bar(rx - w/2, dm, w, yerr=ds, capsize=3.5, color="#4C566A", alpha=0.9, label="Matched DDQN")
+    axes[2].bar(rx + w/2, em, w, yerr=es, capsize=3.5, color="#0B7285", alpha=0.92, label="E3B (L2+Anneal)")
+    axes[2].axhline(38.65, color="black", linestyle=":", linewidth=1.3, label="pretrained.pt (38.65k)")
+    axes[2].set_title("Best Full-Game Score (verify.py, k)", fontsize=11, fontweight="bold")
+    axes[2].set_ylabel("Game Score (thousands)")
+    axes[2].set_xticks(rx); axes[2].set_xticklabels([r[0] for r in regimes], fontsize=8.5)
+    axes[2].legend(fontsize=8.5); axes[2].grid(axis="y", alpha=0.25)
+
+    fig.tight_layout()
+    fig.savefig(OUT_DIR / "ablation_diag_bars.png", bbox_inches="tight")
+    plt.close(fig)
+
+    print(f"\nSaved all updated 66-run figures & summary to {OUT_DIR.resolve()}")
 
 
 if __name__ == "__main__":

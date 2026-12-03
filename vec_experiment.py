@@ -49,10 +49,12 @@ class GPUVecReplayBuffer:
         state_dim: tuple[int, int, int],
         device: str | torch.device,
         store_int_rewards: bool = False,
+        store_steps: bool = False,
     ):
         self.capacity = int(capacity)
         self.device = torch.device(device)
         self.store_int_rewards = bool(store_int_rewards)
+        self.store_steps = bool(store_steps)
         c, h, w = state_dim
         self.states = torch.empty((self.capacity, c, h, w), dtype=torch.uint8, device=self.device)
         self.next_states = torch.empty((self.capacity, c, h, w), dtype=torch.uint8, device=self.device)
@@ -62,6 +64,11 @@ class GPUVecReplayBuffer:
         self.int_rewards = (
             torch.empty((self.capacity,), dtype=torch.float32, device=self.device)
             if self.store_int_rewards
+            else None
+        )
+        self.birth_steps = (
+            torch.empty((self.capacity,), dtype=torch.int64, device=self.device)
+            if self.store_steps
             else None
         )
         self.dones = torch.empty((self.capacity,), dtype=torch.float32, device=self.device)
@@ -81,6 +88,7 @@ class GPUVecReplayBuffer:
         next_states: torch.Tensor,
         dones: torch.Tensor,
         int_rewards: torch.Tensor | None = None,
+        birth_step: int | None = None,
     ) -> None:
         n = states.shape[0]
         if self.cursor + n <= self.capacity:
@@ -93,6 +101,8 @@ class GPUVecReplayBuffer:
             self.dones[sl].copy_(dones)
             if self.int_rewards is not None and int_rewards is not None:
                 self.int_rewards[sl].copy_(int_rewards)
+            if self.birth_steps is not None and birth_step is not None:
+                self.birth_steps[sl].fill_(int(birth_step))
         else:
             idx = (torch.arange(n, device=self.device) + self.cursor) % self.capacity
             self.states[idx] = states
@@ -103,22 +113,26 @@ class GPUVecReplayBuffer:
             self.dones[idx] = dones
             if self.int_rewards is not None and int_rewards is not None:
                 self.int_rewards[idx] = int_rewards
+            if self.birth_steps is not None and birth_step is not None:
+                self.birth_steps[idx] = int(birth_step)
         self.cursor = (self.cursor + n) % self.capacity
         self.count = min(self.count + n, self.capacity)
 
     def sample(self, batch_size: int) -> tuple[torch.Tensor, ...]:
         idx = torch.randint(0, self.count, (batch_size,), device=self.device)
-        base = (
+        out: list[torch.Tensor] = [
             self.states[idx],
             self.prev_actions[idx],
             self.actions[idx],
             self.rewards[idx],
             self.next_states[idx],
             self.dones[idx],
-        )
+        ]
         if self.int_rewards is not None:
-            return (*base, self.int_rewards[idx])
-        return base
+            out.append(self.int_rewards[idx])
+        if self.birth_steps is not None:
+            out.append(self.birth_steps[idx])
+        return tuple(out)
 
 
 class ThreadedMarioVecEnv:
@@ -131,8 +145,12 @@ class ThreadedMarioVecEnv:
         one_stage: bool,
         actions: list,
         train_stages: list[str] | None = None,
+        reward_mode: str = "default",
+        sparse_milestone_px: int = 1000,
     ):
         self.num_envs = int(num_envs)
+        self.reward_mode = str(reward_mode)
+        self.sparse_milestone_px = int(sparse_milestone_px)
         stages = train_stages if train_stages else [start]
         self.worker_stages = [stages[i % len(stages)] for i in range(self.num_envs)]
         self.envs = [
@@ -141,6 +159,7 @@ class ThreadedMarioVecEnv:
         ]
         self.pool = ThreadPoolExecutor(max_workers=self.num_envs)
         self.trackers: list[StageTracker] = []
+        self.milestone_k = np.zeros(self.num_envs, dtype=np.int64)
         self.ep_ext_rets = np.zeros(self.num_envs, dtype=np.float64)
         self.ep_lens = np.zeros(self.num_envs, dtype=np.int64)
         self._futures = None
@@ -152,6 +171,7 @@ class ThreadedMarioVecEnv:
             obs, info = env.reset()
             obs_list.append(np.asarray(obs))
             self.trackers.append(StageTracker(info))
+            self.milestone_k[i] = 0
             self.ep_ext_rets[i] = 0.0
             self.ep_lens[i] = 0
         return np.stack(obs_list, axis=0)
@@ -159,7 +179,9 @@ class ThreadedMarioVecEnv:
     def _step_one(self, idx: int, action: int):
         env = self.envs[idx]
         life_before = current_life(env)
-        obs, reward, terminated, truncated, info = env.step(int(action))
+        prev_stage = self.trackers[idx].stage
+        prev_cleared = self.trackers[idx].cleared
+        obs, raw_reward, terminated, truncated, info = env.step(int(action))
         trans_next = np.asarray(obs)
         life_after = current_life(env)
         life_lost = life_after != life_before and (life_after == 255 or life_after < life_before)
@@ -167,7 +189,35 @@ class ThreadedMarioVecEnv:
         td_done = bool(terminated or life_lost)
 
         self.trackers[idx].update(info)
-        self.ep_ext_rets[idx] += float(reward)
+        cleared_delta = max(0, int(self.trackers[idx].cleared) - prev_cleared)
+        if self.trackers[idx].stage != prev_stage:
+            self.milestone_k[idx] = 0
+
+        # Exact single-fire death indicator (avoids double-firing on 3rd-life terminal frame where life_after==255)
+        died_event = bool(life_lost or (terminated and life_after != 255 and cleared_delta == 0))
+
+        # Training-only reward shaping ablations (evaluation envs remain 100% unmodified)
+        if self.reward_mode == "default":
+            train_reward = float(raw_reward)
+        elif self.reward_mode == "sparse":
+            new_k = int(self.trackers[idx].max_x) // self.sparse_milestone_px
+            milestone_delta = max(0, new_k - int(self.milestone_k[idx]))
+            if new_k > self.milestone_k[idx]:
+                self.milestone_k[idx] = new_k
+            train_reward = (
+                50.0 * milestone_delta
+                + 150.0 * cleared_delta
+                - (5.0 if died_event else 0.0)
+            )
+        elif self.reward_mode == "clip":
+            train_reward = float(np.clip(float(raw_reward) / 10.0, -2.5, 2.5))
+        elif self.reward_mode == "death_pen":
+            train_reward = float(raw_reward) - (65.0 if died_event else 0.0) + 50.0 * cleared_delta
+        else:
+            raise ValueError(f"Unknown reward_mode: {self.reward_mode}")
+
+        # Always log raw environment extrinsic return for cross-ablation comparability
+        self.ep_ext_rets[idx] += float(raw_reward)
         self.ep_lens[idx] += 1
 
         finished = None
@@ -182,12 +232,13 @@ class ThreadedMarioVecEnv:
             reset_obs, reset_info = env.reset()
             actor_next = np.asarray(reset_obs)
             self.trackers[idx] = StageTracker(reset_info)
+            self.milestone_k[idx] = 0
             self.ep_ext_rets[idx] = 0.0
             self.ep_lens[idx] = 0
         else:
             actor_next = trans_next
 
-        return trans_next, actor_next, float(reward), ep_done, td_done, bool(life_lost), finished
+        return trans_next, actor_next, float(train_reward), ep_done, td_done, bool(life_lost), finished
 
     def step_async(self, actions: np.ndarray) -> None:
         self._futures = [self.pool.submit(self._step_one, i, int(actions[i])) for i in range(self.num_envs)]
@@ -407,6 +458,15 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--hybrid-rew-beta-end", type=float, default=0.05,
                    help="Final annealed value of hybrid-rew-beta at total_steps")
 
+    # Training-only reward & replay ablations (never alter evaluation)
+    p.add_argument("--reward-mode", choices=("default", "sparse", "clip", "death_pen"), default="default",
+                   help="Training-only reward shaping mode (evaluation always uses unmodified play_game)")
+    p.add_argument("--sparse-milestone-px", type=int, default=1000,
+                   help="Distance interval (px) for --reward-mode sparse milestones")
+    p.add_argument("--replay-int-tau", type=float, default=0.0,
+                   help="If >0, store stationary r_ext and unit r_int separately and weight replayed r_int by "
+                        "beta(t) * exp(-age / tau) to eliminate off-policy intrinsic staleness")
+
     # Output
     p.add_argument("--run-name", default=None)
     p.add_argument("--out-dir", default="runs")
@@ -470,7 +530,14 @@ def main() -> None:
 
     optimizer = torch.optim.Adam(net.online.parameters(), lr=args.lr, fused=(device.type == "cuda"))
     decoupled_q = bool(args.decoupled_q and args.method == "e3b")
-    buffer = GPUVecReplayBuffer(args.buffer_capacity, state_dim, device, store_int_rewards=decoupled_q)
+    replay_fresh_int = bool(args.replay_int_tau > 0.0 and args.method == "e3b" and not decoupled_q)
+    buffer = GPUVecReplayBuffer(
+        args.buffer_capacity,
+        state_dim,
+        device,
+        store_int_rewards=(decoupled_q or replay_fresh_int),
+        store_steps=replay_fresh_int,
+    )
     saver = _SaveAdapter(state_dim, action_dim, ddqn_cfg, net)
 
     q_int_net: LightweightQNet | None = None
@@ -484,9 +551,14 @@ def main() -> None:
     e3b_cfg = None
     e3b: VecE3BModule | None = None
     if args.method == "e3b":
-        # When using a schedule or decoupled Q_int, compute unit-scale normalized bonus inside VecE3BModule
-        # (beta=1.0) and apply scheduled beta(t) cleanly in the training loop!
-        use_external_beta = (args.beta_warmup_steps > 0) or (args.beta_end is not None) or decoupled_q
+        # When using a schedule, decoupled Q_int, or fresh intrinsic replay, compute unit-scale
+        # normalized bonus inside VecE3BModule (beta=1.0) and apply scheduled beta(t) in the loop.
+        use_external_beta = (
+            (args.beta_warmup_steps > 0)
+            or (args.beta_end is not None)
+            or decoupled_q
+            or replay_fresh_int
+        )
         e3b_cfg = E3BConfig(
             mode=args.e3b_mode,
             embed_dim=args.embed_dim,
@@ -521,7 +593,13 @@ def main() -> None:
     )
 
     vec_env = ThreadedMarioVecEnv(
-        args.num_envs, args.start, args.one_stage, actions, train_stages=args.train_stages
+        args.num_envs,
+        args.start,
+        args.one_stage,
+        actions,
+        train_stages=args.train_stages,
+        reward_mode=args.reward_mode,
+        sparse_milestone_px=args.sparse_milestone_px,
     )
     states_np = vec_env.reset()
     prev_actions_np = np.zeros(args.num_envs, dtype=np.int64)
@@ -590,7 +668,13 @@ def main() -> None:
             return
         for _ in range(args.updates_per_tick):
             sample = buffer.sample(args.batch_size)
-            if decoupled_q:
+            if replay_fresh_int:
+                bs, bpa, ba, br_ext, bns, bd, br_int, b_birth = sample
+                cur_beta_q = beta_at(env_steps)
+                age = (env_steps - b_birth).clamp_(min=0).float()
+                w_fresh = torch.exp(-age / float(args.replay_int_tau))
+                br = br_ext + (cur_beta_q * w_fresh) * br_int
+            elif decoupled_q:
                 bs, bpa, ba, br, bns, bd, br_int = sample
             else:
                 bs, bpa, ba, br, bns, bd = sample
@@ -687,7 +771,12 @@ def main() -> None:
 
             if e3b is not None:
                 unit_b_gpu, raw_b_gpu, phi_n_t, b_std_t = e3b.compute_bonuses(trans_next_gpu, acts_gpu, use_amp=False)
-                if decoupled_q:
+                if replay_fresh_int:
+                    # Store stationary extrinsic reward & unit intrinsic bonus separately; weight by live beta & recency at sample time
+                    total_rews_gpu = rews_gpu
+                    int_rews_for_buf = unit_b_gpu
+                    logged_b_gpu = unit_b_gpu * cur_beta
+                elif decoupled_q:
                     # Pure extrinsic reward (+ optional tiny annealed hybrid bonus) to Q_ext; full unit bonus to Q_int
                     cur_rew_b = hybrid_rew_beta_at(env_steps)
                     total_rews_gpu = rews_gpu + (unit_b_gpu * cur_rew_b) if cur_rew_b > 0.0 else rews_gpu
@@ -711,6 +800,7 @@ def main() -> None:
             buffer.add_batch(
                 states_gpu, pa_gpu, acts_gpu, total_rews_gpu, trans_next_gpu, td_dones_gpu,
                 int_rewards=int_rews_for_buf,
+                birth_step=env_steps if replay_fresh_int else None,
             )
 
             if finished:

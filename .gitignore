@@ -1,0 +1,14 @@
+# Virtual environment & Python cache
+.venv/
+__pycache__/
+*.py[cod]
+
+# Temporary / pilot / local scratch runs
+runs/
+runs_pilot/
+paper/
+
+# Keep 1M-step metrics.jsonl and config.json for full reproducibility,
+# but exclude per-seed intermediate/large .pt checkpoints & Slurm logs
+runs_1m/slurm_logs/
+runs_1m/**/*.pt

@@ -1,0 +1,1046 @@
+% Classic Academic Crimson-and-White 16:9 Beamer Presentation
+% Compatible with TeX Live 2026 and Overleaf (zero proprietary dependencies)
+\documentclass[aspectratio=169,10pt]{beamer}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usefonttheme{serif}
+\usepackage{mathptmx}          % Classic academic Times serif + matching math (universal in TeX Live & Overleaf)
+\usepackage[scaled=0.86]{helvet}
+\usepackage{courier}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{colortbl}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,calc}
+\usepackage{hyperref}
+
+% Restore crisp \mathcal under mathpazo
+\DeclareMathAlphabet{\mathcal}{OMS}{cmsy}{m}{n}
+
+% ============================================================================
+% Classic Academic Crimson & White Color Palette
+% ============================================================================
+\definecolor{crimson}{HTML}{8C1515}       % Classic Stanford/academic crimson
+\definecolor{burgundy}{HTML}{5E0B0B}      % Deep accent crimson
+\definecolor{blush}{HTML}{FAF2F2}         % Soft warm tint for callout boxes
+\definecolor{blushdark}{HTML}{F1DFDF}     % Subtle table highlight row
+\definecolor{charcoal}{HTML}{1F2937}      % Primary readable text
+\definecolor{slate}{HTML}{5A6577}         % Muted captions / metadata
+\definecolor{bordergray}{HTML}{D8DEE9}    % Clean hairline rules
+\definecolor{softgray}{HTML}{F7F8FA}      % Neutral card background
+\definecolor{amber}{HTML}{B45309}         % Secondary warm accent
+\definecolor{okgreen}{HTML}{1E6B45}       % Muted academic forest green
+
+% ============================================================================
+% Beamer Theme Customization (Pure White Canvas + Crimson Academic Chrome)
+% ============================================================================
+\usetheme{default}
+\geometry{paperwidth=22.4cm, paperheight=12.6cm}
+\setbeamertemplate{navigation symbols}{}
+\setbeamersize{text margin left=0.85cm, text margin right=0.85cm}
+
+\setbeamercolor{normal text}{fg=charcoal, bg=white}
+\setbeamercolor{structure}{fg=crimson}
+\setbeamercolor{alerted text}{fg=crimson}
+\setbeamercolor{frametitle}{fg=crimson, bg=white}
+\setbeamercolor{itemize item}{fg=crimson}
+\setbeamercolor{itemize subitem}{fg=slate}
+\setbeamercolor{enumerate item}{fg=crimson}
+\setbeamertemplate{itemize item}{\scriptsize$\blacksquare$}
+\setbeamertemplate{itemize subitem}{\scriptsize$\triangleright$}
+\setbeamertemplate{enumerate item}{\textbf{\color{crimson}\insertenumlabel.}}
+
+% Dynamic Part pill tag for top-right of each slide
+\newcommand{\parttag}{}
+\newcommand{\setpart}[1]{\renewcommand{\parttag}{#1}}
+
+% Sleek top bar + classic academic frametitle with crisp clearance & thin crimson underline
+\setbeamertemplate{frametitle}{%
+  \nointerlineskip%
+  \vskip 11pt%
+  \noindent\makebox[0pt][l]{%
+    \begin{tikzpicture}[remember picture, overlay]
+      \fill[crimson] (current page.north west) rectangle ([yshift=-4.0pt]current page.north east);
+    \end{tikzpicture}%
+  }%
+  \begin{minipage}[b]{0.76\textwidth}
+    {\fontsize{14.2}{16.2}\selectfont\bfseries\color{crimson}\insertframetitle}%
+    \ifx\insertframesubtitle\@empty\else%
+      \\[2.0pt]{\fontsize{8.3}{9.8}\selectfont\itshape\color{slate}\insertframesubtitle}%
+    \fi%
+  \end{minipage}\hfill%
+  \begin{minipage}[b]{0.23\textwidth}
+    \raggedleft
+    \ifx\parttag\@empty\else%
+      \tikz[baseline=(t.base)]\node[rounded corners=2pt, fill=blush, draw=crimson!45, line width=0.5pt,
+        inner xsep=6pt, inner ysep=2.6pt, font=\fontsize{7.2}{8.5}\selectfont\bfseries\color{crimson}] (t) {\parttag};%
+    \fi%
+  \end{minipage}%
+  \par\vskip 4.0pt%
+  {\color{crimson!75}\hrule height 0.75pt}%
+  \vskip 4.0pt%
+}
+
+% Minimal academic footline with thin crimson progress bar
+\setbeamertemplate{footline}{%
+  \ifnum\insertframenumber=1\else%
+  \begin{tikzpicture}[remember picture, overlay]
+    \fill[bordergray] ([yshift=17.5pt]current page.south west) rectangle ([yshift=18.5pt]current page.south east);
+    \pgfmathsetmacro{\prog}{\insertframenumber/\inserttotalframenumber}
+    \fill[crimson] ([yshift=17.5pt]current page.south west) rectangle ([yshift=18.5pt, xshift=\prog\paperwidth]current page.south west);
+  \end{tikzpicture}%
+  \hbox to \paperwidth{%
+    \hspace*{0.85cm}%
+    {\fontsize{7.2}{8.5}\selectfont\color{slate}%
+      \textbf{\color{crimson}CS224} $\cdot$ Lightweight E3B on \emph{Super Mario Bros} \quad (Henaff et al., NeurIPS 2022)}%
+    \hfill%
+    {\fontsize{7.2}{8.5}\selectfont\color{slate}%
+      \textbf{\color{crimson}\insertframenumber}\; / \;\inserttotalframenumber}%
+    \hspace*{0.85cm}%
+  }%
+  \vspace*{5.5pt}%
+  \fi%
+}
+
+% Fixed bottom takeaway ribbon cleanly anchored just above the footline
+\newcommand{\takeawaybar}[1]{%
+  \begin{tikzpicture}[remember picture, overlay]
+    \node[rectangle, rounded corners=1.6pt, fill=crimson, text=white,
+          text width=\dimexpr\paperwidth-1.70cm-16pt\relax, inner xsep=8pt, inner ysep=4.2pt,
+          anchor=south west, font=\fontsize{8.0}{9.8}\selectfont]
+      at ([xshift=0.85cm, yshift=22pt]current page.south west)
+      {\textbf{Takeaway:}\; #1};
+  \end{tikzpicture}%
+}
+
+% ============================================================================
+% Reusable Academic Callout Cards (Zero Drop Shadows, Hairline Rules)
+% ============================================================================
+\newcommand{\crimsoncard}[2]{%
+  \begin{tikzpicture}
+    \node[rectangle, rounded corners=1.8pt, fill=blush, draw=crimson!35, line width=0.45pt,
+          text width=\dimexpr\linewidth-14pt\relax, inner xsep=7pt, inner ysep=4.5pt, anchor=north west] (box) {%
+      {\fontsize{8.1}{9.8}\selectfont\bfseries\color{crimson}#1}\\[1.5pt]%
+      {\fontsize{7.8}{9.8}\selectfont\color{charcoal}#2}%
+    };
+    \fill[crimson] (box.north west) rectangle ([xshift=2.6pt]box.south west);
+  \end{tikzpicture}%
+}
+
+\newcommand{\neutralcard}[2]{%
+  \begin{tikzpicture}
+    \node[rectangle, rounded corners=1.8pt, fill=softgray, draw=bordergray, line width=0.5pt,
+          text width=\dimexpr\linewidth-14pt\relax, inner xsep=7pt, inner ysep=4.5pt, anchor=north west] (box) {%
+      {\fontsize{8.1}{9.8}\selectfont\bfseries\color{charcoal}#1}\\[1.5pt]%
+      {\fontsize{7.8}{9.8}\selectfont\color{charcoal}#2}%
+    };
+    \fill[charcoal!75] (box.north west) rectangle ([xshift=2.4pt]box.south west);
+  \end{tikzpicture}%
+}
+
+\hypersetup{colorlinks=true, urlcolor=crimson, linkcolor=crimson}
+
+\begin{document}
+
+% ============================================================================
+% SLIDE 1 — TITLE SLIDE (Part 1 · 4 min total for Slides 1–4)
+% ============================================================================
+\begin{frame}[plain]
+  \begin{tikzpicture}[remember picture, overlay]
+    % Classic deep crimson left accent spine + top hairline
+    \fill[crimson] (current page.north west) rectangle ([xshift=0.38cm]current page.south west);
+    \fill[burgundy] (current page.north west) rectangle ([xshift=0.38cm, yshift=-3.4cm]current page.north west);
+    % Subtle top banner band
+    \fill[blush] ([xshift=0.38cm]current page.north west) rectangle ([yshift=-0.95cm]current page.north east);
+    \draw[crimson!45, line width=0.6pt] ([xshift=0.38cm, yshift=-0.95cm]current page.north west) -- ([yshift=-0.95cm]current page.north east);
+    % Subtle geometric ellipse watermark (nod to E3B!) on right side
+    \draw[crimson!10, line width=1.4pt, rotate around={28:([xshift=-2.1cm,yshift=1.9cm]current page.south east)}]
+      ([xshift=-2.1cm,yshift=1.9cm]current page.south east) ellipse (2.0cm and 0.95cm);
+    \draw[crimson!15, line width=0.9pt, rotate around={28:([xshift=-2.1cm,yshift=1.9cm]current page.south east)}]
+      ([xshift=-2.1cm,yshift=1.9cm]current page.south east) ellipse (1.25cm and 0.56cm);
+    \fill[crimson!28] ([xshift=-2.5cm,yshift=1.7cm]current page.south east) circle (2.2pt);
+    \fill[crimson!28] ([xshift=-1.8cm,yshift=2.1cm]current page.south east) circle (2.2pt);
+    \fill[crimson!28] ([xshift=-2.0cm,yshift=1.8cm]current page.south east) circle (2.2pt);
+    \fill[crimson!75] ([xshift=-0.85cm,yshift=0.95cm]current page.south east) circle (3.2pt);
+    % Top metadata line
+    \node[anchor=west, font=\fontsize{8.2}{10}\selectfont\bfseries\color{crimson}]
+      at ([xshift=0.95cm, yshift=-0.48cm]current page.north west)
+      {KING ABDULLAH UNIVERSITY OF SCIENCE AND TECHNOLOGY \;\;$\cdot$\;\; CS224 DEEP REINFORCEMENT LEARNING};
+    \node[anchor=east, font=\fontsize{8.0}{10}\selectfont\color{slate}]
+      at ([xshift=-0.75cm, yshift=-0.48cm]current page.north east)
+      {Fall 2026 $\cdot$ Final Presentation (20 min)};
+  \end{tikzpicture}
+
+    \vspace*{1.5cm}
+    \hspace*{0.45cm}\begin{minipage}{0.94\textwidth}
+      {\fontsize{9.2}{11}\selectfont\scshape\color{crimson} Paper Study: Henaff, Raileanu, Jiang \& Rockt\"aschel (NeurIPS 2022) $\cdot$ \texttt{arXiv:2210.05805}}\\[10pt]
+      {\fontsize{26}{31}\selectfont\bfseries\color{charcoal}
+        When Do Elliptical Episodic Bonuses Help\\[-1pt]
+        in \emph{Super Mario Bros}?}\\[8pt]
+      {\fontsize{13}{16.5}\selectfont\itshape\color{slate}
+        An Empirical Study of Lightweight E3B with Off-Policy Double DQN Across 66 Runs}\\[13pt]
+      {\color{crimson}\rule{5.8cm}{2.0pt}}\\[16pt]
+
+      % 4 Authors row
+      {\fontsize{10.5}{13.5}\selectfont
+      \begin{tabular}{@{}l@{\hspace{1.8cm}}l@{\hspace{1.8cm}}l@{\hspace{1.8cm}}l@{}}
+        \textbf{\color{charcoal}Huanyi Xie} & \textbf{\color{charcoal}Yanbo Cao} & \textbf{\color{charcoal}An Zhong} & \textbf{\color{charcoal}Xinyu Liu} \\
+        {\small\color{slate}ID: 212753} & {\small\color{slate}ID: [TBD]} & {\small\color{slate}ID: 215079} & {\small\color{slate}ID: 213952} \\
+      \end{tabular}}\\[14pt]
+      {\fontsize{9.0}{11}\selectfont\color{slate}
+        Code \& Reproducibility:\; \href{https://github.com/xiehuanyi/cs224-mario-e3b}{\texttt{github.com/xiehuanyi/cs224-mario-e3b}} \quad $\cdot$ \quad 22 methods $\times$ 3 seeds @ 1M steps}
+
+      \vspace*{1.1cm}
+    % Clean 6-part agenda strip
+    \begin{tikzpicture}
+      \foreach \idx/\lbl/\tm [count=\i from 0] in {
+        1/Paper Idea/4 min,
+        2/Mario Mapping/3 min,
+        3/Baseline vs Ours/3 min,
+        4/Claims vs Reality/4 min,
+        5/Variations/4 min,
+        6/Final Results/2 min%
+      } {
+        \pgfmathsetmacro{\xp}{\i * 3.16}
+        \node[rectangle, rounded corners=2pt, fill=blush, draw=crimson!45, line width=0.5pt,
+              minimum width=2.98cm, minimum height=0.96cm, align=center, anchor=west]
+          at (\xp, 0) {%
+            {\fontsize{7.2}{8.6}\selectfont\bfseries\color{crimson}PART \idx \;(\tm)}\\[0.5pt]
+            {\fontsize{8.0}{9.4}\selectfont\color{charcoal}\lbl}%
+          };
+      }
+    \end{tikzpicture}
+  \end{minipage}
+\end{frame}
+
+% ============================================================================
+% SLIDE 2 — THE PROBLEM: EXPLORATION IN CMDPs (Paper Fig. 1)
+% ============================================================================
+\setpart{Part 1 $\cdot$ Paper Idea (4 min)}
+\begin{frame}{The Problem: Exploration in Contextual MDPs (CMDPs)}
+  \framesubtitle{Why existing exploration bonuses break when every episode \& observation is unique}
+
+  \begin{columns}[T, totalwidth=\textwidth]
+    \begin{column}{0.43\textwidth}
+      \crimsoncard{Contextual MDPs (CMDPs)}{%
+        Each episode samples a \textbf{new context} $c \sim \mu_C$ (e.g., new map layout, procedural level, or visual theme).\\
+        $\Rightarrow$ Lifetime/global counts $N(s)$ saturate on shared visuals and fail to drive \emph{re-exploration} inside each new episode.
+      }
+      \vspace{5pt}
+      \neutralcard{Prior CMDP Methods Hide an Episodic Count}{%
+        \vspace{1pt}
+        {\scriptsize
+        \begin{tabular}{@{}ll@{}}
+          \toprule
+          \textbf{Method} & \textbf{Intrinsic Bonus} \\
+          \midrule
+          RIDE & $\|\phi(s_{t+1}){-}\phi(s_t)\|_2 \cdot {\color{crimson}\mathbf{1/\sqrt{N_e(s_{t+1})}}}$ \\
+          NovelD & $[b_{\text{RND}}(s_{t+1}){-}\alpha b_{\text{RND}}(s_t)]_+ \cdot {\color{crimson}\mathbf{\mathbb{I}[N_e{=}1]}}$ \\
+          AGAC & $D_{\text{KL}}(\pi\|\pi_{\text{adv}}) + \beta \cdot {\color{crimson}\mathbf{1/\sqrt{N_e(s_{t+1})}}}$ \\
+          \bottomrule
+        \end{tabular}}
+        \vspace{1.5pt}\\
+        {\scriptsize $N_e(s)$ = visit count of $s$ \emph{within the current episode}.}
+      }
+      \vspace{5pt}
+      \begin{itemize}\footnotesize
+        \item \textbf{Core failure mode:} In pixel-rich or dynamic environments (timers, moving clouds, NPCs), \emph{every state is unique}:
+        \[
+          N_e(s_t) \equiv 1 \quad \forall t \quad \Longrightarrow \quad \text{count bonus becomes constant!}
+        \]
+        \item Hand-crafting discrete hash keys (e.g., $(x,y)$ coordinates) does not generalize across tasks.
+      \end{itemize}
+    \end{column}
+    \hspace{0.25cm}
+    \begin{column}{0.545\textwidth}
+      \begin{center}
+        \vspace{2pt}
+        \fcolorbox{bordergray}{white}{\includegraphics[width=0.97\linewidth]{figures/paper_fig1.png}}\\[3pt]
+        {\fontsize{7.2}{9}\selectfont\color{slate}\textbf{Paper Figure 1} (Henaff et al., NeurIPS 2022): On \texttt{MiniGrid-N10-S10-v0}, removing the episodic count term $N_e(s)$ causes \emph{all three} methods (RIDE, AGAC, NovelD) to collapse to \textbf{0 return}.}
+      \end{center}
+      \vspace{6pt}
+      \neutralcard{What Do We Need Instead?}{%
+        Two ingredients for scalable exploration in high-dimensional CMDPs:
+        \begin{enumerate}\scriptsize
+          \item A \textbf{continuous analog} of episodic counts $1/N_e(s)$ that measures similarity smoothly in embedding space $\mathbb{R}^d$.
+          \item A \textbf{learned representation} $\phi(s)$ that discards uncontrollable pixel noise (timers, background motion).
+        \end{enumerate}
+      }
+    \end{column}
+  \end{columns}
+
+  \vfill
+  \takeawaybar{Episodic counting is the real engine behind CMDP exploration, but exact counts collapse whenever states never identically repeat ($N_e \equiv 1$).}
+\end{frame}
+
+% ============================================================================
+% SLIDE 3 — ELLIPTICAL EPISODIC BONUS + NUMERICAL EXAMPLE + SHERMAN-MORRISON
+% ============================================================================
+\begin{frame}{Core Idea: Elliptical Episodic Bonus (E3B)}
+  \framesubtitle{Generalizing episodic counts to continuous feature spaces in $O(d^2)$ per step}
+
+  \begin{columns}[T, totalwidth=\textwidth]
+    \begin{column}{0.51\textwidth}
+      \crimsoncard{Equation 1 (Henaff et al., 2022) --- \emph{No Square Root!}}{%
+        \vspace{-3pt}
+        \[
+          b(s_t) = \phi(s_t)^\top C_{t-1}^{-1}\phi(s_t),
+          \qquad
+          C_{t-1} = \sum_{i=1}^{t-1} \phi(s_i)\phi(s_i)^\top + \lambda I_d
+        \]
+        \vspace{-6pt}
+        {\scriptsize Eigen-view ($C_{t-1}=U^\top \Lambda U,\; z=U\phi$): $\;b(s_t)=\sum_{k=1}^d z_k^2/\lambda_k$ (high along low-density directions; low inside the ellipse).}
+      }
+      \vspace{4.5pt}
+      \neutralcard{Exact One-Hot Limit $\Rightarrow 1/(N_e(s)+\lambda)$: Numerical Example}{%
+        {\scriptsize Let $d{=}3$, $\lambda{=}0.1$, one-hot states $s_1{=}[1,0,0]^\top$, $s_2{=}[0,1,0]^\top$. Initialize $C_0 = \mathrm{diag}(0.1,\,0.1,\,0.1)$:}
+        \vspace{2pt}
+        \begin{center}
+        {\scriptsize
+        \begin{tabular}{@{}ccccc@{}}
+          \toprule
+          \textbf{Step} & \textbf{Visit} & \textbf{Prior $N_e$} & \textbf{Diag$(C_{t-1})$} & \textbf{Bonus $b = \phi^\top C_{t-1}^{-1}\phi$} \\
+          \midrule
+          $t{=}1$ & $s_1$ & $0$ & $(0.1,\,0.1,\,0.1)$ & $1/0.1 = \mathbf{10.0}$ \\
+          $t{=}2$ & $s_1$ & $1$ & $(1.1,\,0.1,\,0.1)$ & $1/1.1 = \mathbf{0.91}$ {\color{slate}(drops!)} \\
+          $t{=}3$ & $s_1$ & $2$ & $(2.1,\,0.1,\,0.1)$ & $1/2.1 = \mathbf{0.48}$ {\color{slate}(drops!)} \\
+          $t{=}4$ & $s_2$ & $0$ & $(3.1,\,0.1,\,0.1)$ & $1/0.1 = \mathbf{10.0}$ {\color{crimson}(novel!)} \\
+          \bottomrule
+        \end{tabular}}
+        \end{center}
+      }
+      \vspace{4.5pt}
+      \neutralcard{Fast Rank-1 Update via Sherman--Morrison: $O(d^3) \to O(d^2)$}{%
+        \vspace{-3pt}
+        \[
+          u_t = C_{t-1}^{-1}\phi(s_t),\qquad
+          b_t = \phi(s_t)^\top u_t,\qquad
+          C_t^{-1} = C_{t-1}^{-1} - \frac{u_t u_t^\top}{1 + b_t}
+        \]
+        \vspace{-6pt}
+        {\scriptsize Avoids inverting a $d{\times}d$ matrix every step; initialized at $C_0^{-1} = \lambda^{-1}I_d$ on every episode reset.}
+      }
+    \end{column}
+    \hspace{0.25cm}
+    \begin{column}{0.465\textwidth}
+      \begin{center}
+        \fcolorbox{bordergray}{white}{\includegraphics[width=0.77\linewidth]{figures/paper_fig3.png}}\\[2pt]
+        {\fontsize{6.9}{8.5}\selectfont\color{slate}\textbf{Paper Figure 3} (Henaff et al., NeurIPS 2022): Online confidence ellipse fit on within-episode embeddings; points outside receive high bonus $b_4$.}
+      \end{center}
+      \vspace{0pt}
+      % Clean crimson-and-white 2D geometric ellipse schematic
+      \begin{center}
+      \begin{tikzpicture}[scale=0.64]
+        \draw[-{Stealth[length=1.8mm]}, slate, thin] (-2.9,0) -- (3.1,0) node[right, font=\scriptsize] {$\phi_1$};
+        \draw[-{Stealth[length=1.8mm]}, slate, thin] (0,-1.25) -- (0,1.45) node[above, font=\scriptsize] {$\phi_2$};
+        \begin{scope}[rotate=18]
+          \fill[blush] (0,0) ellipse (2.15cm and 0.68cm);
+          \draw[crimson, thick] (0,0) ellipse (2.15cm and 0.68cm);
+          \draw[crimson!50, dashed, thin] (-2.15,0) -- (2.15,0);
+          \draw[crimson!50, dashed, thin] (0,-0.68) -- (0,0.68);
+          \node[font=\tiny\color{crimson}] at (1.55,-0.22) {large $\lambda_1$};
+          \node[font=\tiny\color{crimson}] at (0.38,0.45) {small $\lambda_2$};
+          % Visited cluster points
+          \foreach \x/\y in {-1.4/0.1, -0.9/-0.18, -0.4/0.12, 0.2/-0.08, 0.75/0.22, 1.2/-0.12, 1.55/0.08} {
+            \fill[charcoal] (\x,\y) circle (1.9pt);
+          }
+          % Familiar query
+          \fill[slate] (-1.05,0.28) circle (2.6pt);
+          \node[font=\tiny\color{slate}, anchor=south] at (-1.15,0.34) {visited dir. $\Rightarrow$ \textbf{low $b$}};
+          % Novel query
+          \fill[crimson] (0.18,-1.18) circle (3.2pt);
+          \draw[crimson, -{Stealth[length=1.6mm]}, thick] (0,0) -- (0.16,-1.12);
+          \node[font=\tiny\bfseries\color{crimson}, anchor=west] at (0.28,-1.18) {novel dir. $\Rightarrow$ \textbf{high $b$}};
+        \end{scope}
+      \end{tikzpicture}
+      \end{center}
+    \end{column}
+  \end{columns}
+
+  \vfill
+  \takeawaybar{E3B generalizes $1/(N_e{+}\lambda)$ to continuous embeddings via $\phi^\top C^{-1}\phi$ (no $\sqrt{\cdot}$) and updates $C^{-1}$ in $O(d^2)$ time via Sherman--Morrison.}
+\end{frame}
+
+% ============================================================================
+% SLIDE 4 — IDM REPRESENTATION LEARNING & ALGORITHM 1
+% ============================================================================
+\begin{frame}{Inverse Dynamics Model (IDM) \& Full Algorithm Flow}
+  \framesubtitle{Filtering out uncontrollable distractors so the ellipse only measures agent-relevant novelty}
+
+  \begin{columns}[T, totalwidth=\textwidth]
+    \begin{column}{0.46\textwidth}
+      \crimsoncard{Why Learn $\phi(s)$ with an Inverse Dynamics Model?}{%
+        Predict the \textbf{agent's action} $a_t$ from two consecutive frames:
+        \vspace{-3pt}
+        \[
+          \mathcal{L}_{\mathrm{IDM}}(\psi,\omega) = -\mathbb{E}_{(s_t,a_t,s_{t+1})}\!\Big[\log P_\omega\!\big(a_t \mid \phi_\psi(s_t),\,\phi_\psi(s_{t+1})\big)\Big]
+        \]
+        \vspace{-6pt}
+        \begin{itemize}\scriptsize
+          \item \textbf{Retains:} features changed by $a_t$ (agent position, velocity, jump arc, pipes/enemies interacted with).
+          \item \textbf{Discards:} uncontrollable ``noisy TV'' variations (clouds, coin shimmer, ticking clock) that carry zero mutual information with $a_t$.
+        \end{itemize}
+      }
+      \vspace{2pt}
+      % Mini IDM schematic
+      \begin{center}
+      \begin{tikzpicture}[
+        nd/.style={rectangle, rounded corners=2pt, draw=crimson!60, fill=softgray, font=\scriptsize, align=center, minimum height=0.46cm, inner xsep=5pt},
+        arr/.style={-{Stealth[length=1.8mm]}, thick, charcoal}
+      ]
+        \node[nd, draw=charcoal!60] (st) {$s_t$};
+        \node[nd, draw=charcoal!60, right=1.35cm of st] (st1) {$s_{t+1}$};
+        \node[nd, fill=blush, below=0.28cm of st] (pt) {$\phi_\psi(s_t)$};
+        \node[nd, fill=blush, below=0.28cm of st1] (pt1) {$\phi_\psi(s_{t+1})$};
+        \node[nd, draw=crimson, fill=crimson!12, below=0.28cm of $(pt)!0.5!(pt1)$, minimum width=2.8cm] (mlp) {MLP $g_\omega([\phi_t, \phi_{t+1}]) \to \hat{a}_t$};
+        \node[right=0.45cm of mlp, font=\scriptsize\bfseries\color{crimson}] (ce) {$\mathcal{L}_{\text{CE}}(\hat{a}_t, a_t)$};
+        \draw[arr] (st) -- (pt) node[midway, left, font=\tiny] {CNN};
+        \draw[arr] (st1) -- (pt1) node[midway, right, font=\tiny] {shared};
+        \draw[arr] (pt) -- (mlp);
+        \draw[arr] (pt1) -- (mlp);
+        \draw[arr, crimson] (mlp) -- (ce);
+      \end{tikzpicture}
+      \end{center}
+      \vspace{1pt}
+      \neutralcard{Three Key Assumptions of the Original Paper}{%
+        \begin{enumerate}\scriptsize
+          \item \textbf{Sparse / delayed extrinsic rewards} (otherwise $\epsilon$-greedy suffices).
+          \item \textbf{Contextual variation across episodes} (CMDP).
+          \item \textbf{On-policy host} (IMPALA / PPO): episodic bonuses consumed immediately, never replayed stale.
+        \end{enumerate}
+      }
+    \end{column}
+    \hspace{0.28cm}
+    \begin{column}{0.51\textwidth}
+      % Clean Algorithm 1 box (styled after Paper Algorithm 1)
+      \begin{tikzpicture}
+        \node[rectangle, rounded corners=1.5pt, fill=crimson, draw=crimson, line width=0.8pt,
+              text width=\dimexpr\linewidth-18pt\relax, inner xsep=8pt, inner ysep=4.2pt,
+              anchor=north west, font=\fontsize{8.1}{9.8}\selectfont\bfseries\color{white}] (alghdr)
+          {Paper Algorithm 1: Exploration via Elliptical Episodic Bonuses (E3B)};
+        \node[rectangle, rounded corners=1.5pt, fill=softgray, draw=crimson!65, line width=0.8pt,
+              text width=\dimexpr\linewidth-18pt\relax, inner xsep=8pt, inner ysep=6.5pt,
+              anchor=north west] (alg) at ([yshift=1.5pt]alghdr.south west) {%
+          \fontsize{7.7}{11.2}\selectfont
+          \textbf{Initialize:} Policy/Q parameters $\theta$, separate IDM $(\psi, \omega)$, ridge $\lambda > 0$, bonus weight $\beta > 0$, running std $\sigma_b$.\\[2pt]
+          \textbf{for} each episode $e = 1, 2, \dots$ \textbf{do}\\[1pt]
+          \hspace*{0.9em} Sample context $c \sim \mu_C$, observe initial state $s_0$.\\
+          \hspace*{0.9em} {\color{crimson}\textbf{Reset inverse covariance:}} $C_0^{-1} \leftarrow \lambda^{-1} I_d$.\\
+          \hspace*{0.9em} \textbf{for} step $t = 0, 1, \dots, T{-}1$ \textbf{do}\\
+          \hspace*{1.8em} 1.\ Sample action $a_t \sim \pi_\theta(\cdot \mid s_t)$; observe $(s_{t+1}, r_t^{\mathrm{ext}})$.\\
+          \hspace*{1.8em} 2.\ Embed next frame: $\phi_{t+1} \leftarrow \phi_\psi(s_{t+1}) \in \mathbb{R}^d$.\\
+          \hspace*{1.8em} 3.\ {\color{crimson}\textbf{Compute bonus:}} $u \leftarrow C_t^{-1}\phi_{t+1}$,\;\; $b_t \leftarrow \phi_{t+1}^\top u$.\\
+          \hspace*{1.8em} 4.\ {\color{crimson}\textbf{Rank-1 update:}} $C_{t+1}^{-1} \leftarrow C_t^{-1} - \dfrac{u u^\top}{1 + b_t}$.\\
+          \hspace*{1.8em} 5.\ Total reward: $\bar{r}_t \leftarrow r_t^{\mathrm{ext}} + \beta \cdot (b_t / \sigma_b)$.\\
+          \hspace*{1.8em} 6.\ Store $(s_t, a_t, \bar{r}_t, s_{t+1})$ for RL \& IDM updates.\\
+          \hspace*{0.9em} \textbf{end for}\\
+          \hspace*{0.9em} Update RL agent $\theta$ on $\bar{r}_t$; update IDM $(\psi, \omega)$ via $\mathcal{L}_{\mathrm{IDM}}$ (Eq.~1).\\
+          \textbf{end for}
+        };
+        \fill[crimson] (alghdr.north west) rectangle (alghdr.south east);
+        \node[anchor=west, font=\fontsize{8.1}{9.8}\selectfont\bfseries\color{white}]
+          at ([xshift=8pt]alghdr.west)
+          {Paper Algorithm 1: Exploration via Elliptical Episodic Bonuses (E3B)};
+      \end{tikzpicture}
+      \par\vspace{5pt}
+      {\centering\fontsize{7.4}{9.4}\selectfont\color{slate}\emph{Source: Adapted from Algorithm~1 of Henaff et al.\ (NeurIPS 2022).\\ Separate encoder $\phi_\psi$ has \textbf{zero gradient coupling} to the policy/Q loss.}\par}
+    \end{column}
+  \end{columns}
+
+  \vfill
+  \takeawaybar{E3B decouples feature learning (IDM, Eq.~1) from policy optimization so bonuses ignore uncontrollable pixels and are discarded at test time.}
+\end{frame}
+
+% ============================================================================
+% SLIDE 5 — MAPPING MARIO'S CHALLENGES TO E3B MECHANISMS (Part 2 · 3 min)
+% ============================================================================
+\setpart{Part 2 $\cdot$ Mario Mapping (3 min)}
+\begin{frame}{Mapping \emph{Super Mario Bros} Challenges to E3B}
+  \framesubtitle{Where E3B fits naturally --- and where Mario violates the paper's assumptions}
+
+  \vspace{2pt}
+  {\renewcommand{\arraystretch}{1.35}\fontsize{8.4}{11.2}\selectfont
+  \noindent\begin{tabular}{>{\bfseries\color{crimson}}p{3.1cm}p{6.2cm}p{4.1cm}p{5.55cm}}
+    \toprule
+    \textbf{\color{charcoal}Mario Challenge} & \textbf{Concrete Game Phenomenon} & \textbf{E3B Mechanism} & \textbf{Expected Effect} \\
+    \midrule
+    \rowcolor{softgray}
+    Unique Pixel Frames & $4{\times}64{\times}84$ grayscale stacks; scrolling tiles mean exact frames never repeat & Elliptical bonus $\phi^\top C_t^{-1}\phi$ & Smooth continuous novelty over $\mathbb{R}^{128}$ \\
+    Visual Distractors & Ticking timer, animated clouds, bushes, coin shimmer, score HUD & Inverse Dynamics Model (IDM) & Retains controllable pose / obstacle features \\
+    \rowcolor{softgray}
+    Local Traps & Tall pipes ($x\in\{594,722,898\}$\,px), underground 1-2 gaps, pits & Episodic covariance reset & Stalling saturates $C_t \Rightarrow b\to 0$; pushes jumps \\
+    Unseen Levels & Distinct themes: 1-3 bridges, 1-4 castles, 3-1 night, 4-1 clouds & Episode-level exploration + IDM & Probes zero-shot transfer beyond memorized \mbox{1-1} \\
+    \bottomrule
+  \end{tabular}}
+
+  \vspace{9pt}
+  {\fontsize{9.2}{11}\selectfont\bfseries\color{crimson}Honest Assessment: Three Direct Assumption Mismatches in the Starter Kit}
+  \vspace{3pt}
+
+  \begin{columns}[T, totalwidth=\textwidth]
+    \begin{column}{0.32\textwidth}
+      \crimsoncard{1. Dense Forward Reward}{%
+        Starter env gives $r_{\mathrm{ext}} \approx \mathbf{+6\text{ to }+7}$ \emph{every step} Mario moves right ($\Delta x$), unclipped!\\
+        $\bullet$ Life loss is only \textbf{$-10$} ($\approx 1.5$ steps).\\
+        $\bullet$ E3B expects \emph{sparse} rewards.
+      }
+    \end{column}\hfill
+    \begin{column}{0.32\textwidth}
+      \crimsoncard{2. Singleton \texttt{1-1} Start}{%
+        Default training always begins on Stage \texttt{1-1} (only reaches \texttt{1-2} after clearing \texttt{1-1}).\\
+        $\bullet$ Same map layout every episode.\\
+        $\bullet$ E3B targets multi-context \emph{CMDPs}.
+      }
+    \end{column}\hfill
+    \begin{column}{0.32\textwidth}
+      \crimsoncard{3. Off-Policy DDQN + $\gamma{=}0.90$}{%
+        Starter baseline is \textbf{off-policy Double DQN} with a 50k replay buffer \& short $\gamma{=}0.90$ ($10$ steps $\approx 0.67$\,s).\\
+        $\bullet$ Replayed $b_t$ is non-stationary \& stale.\\
+        $\bullet$ E3B uses \emph{on-policy} PPO ($\gamma{=}0.99$).
+      }
+    \end{column}
+  \end{columns}
+
+  \vfill
+  \takeawaybar{Mario matches E3B's visual/trap geometry, yet violates sparsity, CMDP diversity, and on-policy updates --- making it an ideal stress test.}
+\end{frame}
+
+% ============================================================================
+% SLIDE 6 — IMPLEMENTATION & ADAPTATIONS FOR MARIO
+% ============================================================================
+\begin{frame}{Implementation \& Engineering Adaptations for Mario}
+  \framesubtitle{Unmodified \texttt{MarioQNet} / \texttt{agent.py} / \texttt{verify.py}; vectorized GPU E3B at 550--740 env steps/s}
+
+  \begin{columns}[T, totalwidth=\textwidth]
+    \begin{column}{0.48\textwidth}
+      % Crimson-themed TikZ Architecture Diagram (matching the report!)
+      \begin{center}
+      \resizebox{0.89\linewidth}{!}{%
+      \begin{tikzpicture}[
+        box/.style={rectangle, rounded corners=2.2pt, draw=charcoal!75, fill=softgray, thick, minimum height=0.58cm, align=center, font=\footnotesize},
+        hl/.style={box, draw=crimson, fill=blush, font=\footnotesize\bfseries, text=burgundy},
+        qbox/.style={box, draw=charcoal, fill=charcoal!10, font=\footnotesize\bfseries},
+        arr/.style={-{Stealth[length=2.1mm]}, thick, draw=charcoal!85}
+      ]
+        \node[box] (obs) {Stacked pixel frames\\$s_t, s_{t+1} \in [0,255]^{4\times 64\times 84}$};
+        \node[hl, below=0.34cm of obs] (enc) {IDM Encoder $\phi_\psi$\\(32-ch ELU CNN, 193k) + L2-Norm};
+        \node[box, left=0.40cm of enc] (idm) {IDM MLP $g_\omega$\\(68k) $\hat{a}_t$};
+        \node[hl, below=0.34cm of enc] (sm) {Episodic $C_t^{-1}$ (Sherman--Morrison)\\$b_t = \phi_{t+1}^\top C_t^{-1}\phi_{t+1}$};
+        \node[box, left=0.40cm of sm] (rst) {Reset to $\lambda^{-1}I$\\done $\lor$ life\_lost\\(+ seed $s_0$)};
+        \node[box, below=0.34cm of sm] (norm) {GPU Welford $\sigma_b$, clip $5.0$\\scheduled $\beta(t)$};
+        \node[qbox, right=0.48cm of sm] (qnet) {Unmodified DDQN\\\texttt{MarioQNet} (1.42M)\\$r^{\mathrm{ext}} + \beta(t)\,\tilde{b}_t$};
+
+        \draw[arr] (obs) -- (enc);
+        \draw[arr, crimson] (enc) -- (idm) node[midway, above, font=\scriptsize\color{crimson}] {CE};
+        \draw[arr, crimson] (enc) -- (sm) node[midway, right, font=\scriptsize\color{crimson}] {$\phi_{t+1}$};
+        \draw[arr] (rst) -- (sm);
+        \draw[arr, crimson] (sm) -- (norm) node[midway, right, font=\scriptsize\color{crimson}] {$b_t$};
+        \draw[arr, crimson] (norm.east) -| (qnet.south);
+        \draw[arr, dashed] (obs.east) -| (qnet.north) node[pos=0.25, above, font=\scriptsize] {eval only (0\% overhead)};
+      \end{tikzpicture}}
+      \end{center}
+      \vspace{2pt}
+      \neutralcard{Default Training Reward \& Stall Kill (\texttt{shaped=True})}{%
+        \begin{itemize}\scriptsize
+          \item $r_{\mathrm{raw}} = \sum_{4\text{ frames}}(\Delta x + \Delta t - 25\cdot\mathbb{I}[\text{dead}])$, per-frame clipped: running right $\approx \mathbf{+6\text{ to }+7}$/step; losing a life $= \mathbf{-10}$ ($-15$ terminal).
+          \item Compiled \texttt{CourseEpisode} adds flag bonus and \textbf{stall kill} (terminates if stuck motionless during training).
+          \item \textbf{Evaluation:} always unmodified \texttt{shaped=False}.
+        \end{itemize}
+      }
+      \par\vspace{4pt}
+      {\centering\fontsize{7.0}{8.8}\selectfont\color{slate}\textbf{Unit tests (\texttt{python e3b.py}):} 500-step Sherman--Morrison max error $1.86{\times}10^{-16}$ (FP64) / $7.79{\times}10^{-5}$ (FP32, $N{=}16$); exact tabular $1/(N_e{+}\lambda)$ match.\par}
+    \end{column}
+    \hspace{0.25cm}
+    \begin{column}{0.49\textwidth}
+      \crimsoncard{Key Adaptations Made for Mario}{%
+        \begin{itemize}\scriptsize
+          \item \textbf{Life-loss reset:} Reset $C_i^{-1}\!\leftarrow\!\lambda^{-1}I$ on \emph{both} game over and single life loss (aligning with DDQN's terminal flag).
+          \item \textbf{L2-normalization:} Project $\phi \leftarrow \phi/\|\phi\|_2$ + rescale $\lambda{:}0.1\to 0.01$ to prevent IDM cross-entropy norm drift.
+          \item \textbf{$s_0$-seeding:} Update $C_0^{-1}$ with spawn frame $s_0$ immediately after reset (avoids huge spawn-frame spike).
+          \item \textbf{$\sigma_b$ norm + clip:} Zero-sync GPU Welford std + clip at $5.0$.
+          \item \textbf{$\beta(t)$ schedule:} 50k IDM warmup ($0\to 0.4$) then linear anneal ($0.4\to 0.05$).
+          \item \textbf{Vectorized speed:} $N{=}16$ threaded C++ envs + async CPU--GPU overlap + GPU \texttt{uint8} buffer + batched FP32 \texttt{bmm} symmetrization ($86 \to \mathbf{550\text{--}740}$\,steps/s).
+        \end{itemize}
+      }
+      \vspace{5pt}
+      {\scriptsize\renewcommand{\arraystretch}{1.12}
+      \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrlr@{}}
+        \toprule
+        \textbf{Hyperparameter} & \textbf{Value} & \textbf{Hyperparameter} & \textbf{Value} \\
+        \midrule
+        Total env steps & $1{,}000{,}000$ & Parallel envs $N$ & $16$ \\
+        Random seeds & $\{2, 3, 5\}$ & Batch size $B$ & $256$ \\
+        Replay capacity & $50{,}000$ & Updates / tick & $2$ ($125\text{k}$ tot.) \\
+        Discount $\gamma$ & $0.90$ & Target sync & $250$ upd. ($2\text{k}$ st.) \\
+        DDQN Adam lr & $5{\times}10^{-4}$ & $\epsilon$ schedule & $1.0{\to}0.05$ \\
+        IDM Adam lr / wd & $3{\times}10^{-4}$ / $10^{-4}$ & Embed dim $d$ & $128$ \\
+        IDM overhead & $260{,}584$ ($18.4\%$) & Eval cadence & every $50{,}000$ \\
+        \bottomrule
+      \end{tabular*}}
+    \end{column}
+  \end{columns}
+
+  \vfill
+  \takeawaybar{E3B adds only 18.4\% parameters during training and 0\% at test time; checkpoints remain 100\% compatible with unmodified \texttt{verify.py}.}
+\end{frame}
+
+% ============================================================================
+% SLIDE 7 — EVALUATION PROTOCOL (Part 3 · 3 min)
+% ============================================================================
+\setpart{Part 3 $\cdot$ Baseline vs Ours (3 min)}
+\begin{frame}{Evaluation Protocol: Fair, Unmodified \& Leakage-Free}
+  \framesubtitle{Unified 1M-step budget, 3 seeds from scratch (\texttt{INIT = None}), strict Train / Val / Test split}
+
+  \begin{columns}[T, totalwidth=\textwidth]
+    \begin{column}{0.48\textwidth}
+      \crimsoncard{Primary Metrics (Per Course Rubric)}{%
+        \begin{itemize}\scriptsize
+          \item \textbf{Budget:} Exactly \textbf{1,000,000 env steps} from random weights, \textbf{3 seeds $\{2,3,5\}$} (report $\text{mean}\pm\text{std}$ + 2-sample $t$-tests).
+          \item \textbf{Primary metric (held-out unseen levels):}\\
+            \textbf{Max horizontal \texttt{x-distance} (px)} and \textbf{level completion (flags)}.
+          \item \textbf{Why \texttt{px} instead of in-game \texttt{score} on unseen levels?}\\
+            In SMB1, walking right gives \textbf{0 score}! Stomping 1 Goomba at $200$\,px scores $100$, while jumping cleanly to $1{,}500$\,px scores $0$.
+          \item \textbf{Supplemental metric (full game, \texttt{verify.py}):}\\
+            Starts at \texttt{1-1} with 3 lives; reports \textbf{stages cleared} and \textbf{game score} (timer bonus $\approx 20\text{k}$/stage distinguishes tied clears).
+        \end{itemize}
+      }
+      \vspace{5pt}
+      \neutralcard{Protocol Integrity Rules}{%
+        \begin{itemize}\scriptsize
+          \item Starter files (\texttt{mario\_env.py}, \texttt{ddqn.py}, \texttt{agent.py}, \texttt{verify.py}) are \textbf{never modified}.
+          \item Starter \texttt{pretrained.pt} is \textbf{excluded from all comparison tables} (different single-seed training budget; used only as a \texttt{verify.py} sanity check).
+          \item Greedy deterministic evaluation ($\epsilon{=}0$, \texttt{shaped=False}) every $50\text{k}$ steps (21 checkpoints/run).
+        \end{itemize}
+      }
+    \end{column}
+    \hspace{0.25cm}
+    \begin{column}{0.49\textwidth}
+      % Clean DL-style Train / Val / Test Split Diagram
+      \begin{center}
+      \begin{tikzpicture}[
+        blk/.style={rectangle, rounded corners=2pt, minimum height=1.32cm, align=center, line width=0.7pt}
+      ]
+        \node[blk, fill=charcoal!10, draw=charcoal, text width=1.95cm] (tr) at (0,0)
+          {{\scriptsize\bfseries\color{charcoal}TRAIN}\\[-1pt]{\fontsize{6.6}{8}\selectfont\texttt{1-1} start\\(sees \texttt{1-1, 1-2})}};
+        \node[blk, fill=amber!12, draw=amber, text width=2.05cm] (va) at (2.45,0)
+          {{\scriptsize\bfseries\color{amber}VALIDATION}\\[-1pt]{\fontsize{6.6}{8}\selectfont\texttt{\{1-3, 2-1\}}\\(selects \texttt{best.pt})}};
+        \node[blk, fill=blush, draw=crimson, text width=2.35cm] (te) at (5.1,0)
+          {{\scriptsize\bfseries\color{crimson}PURE TEST-4}\\[-1pt]{\fontsize{6.6}{8}\selectfont\texttt{\{1-4, 3-1, 4-1, 5-1\}}\\(zero leakage!)}};
+        \draw[-{Stealth[length=1.8mm]}, thick, slate] (tr.east) -- (va.west);
+        \draw[-{Stealth[length=1.8mm]}, thick, crimson] (va.east) -- (te.west);
+        \draw[crimson!55, thick] ([yshift=-4pt]va.south west) -- ([yshift=-9pt]va.south west)
+          -- ([yshift=-9pt]te.south east) -- ([yshift=-4pt]te.south east);
+        \node[font=\fontsize{6.2}{7.6}\selectfont\color{slate}, anchor=north]
+          at ([yshift=-11pt]$(va.south west)!0.5!(te.south east)$)
+          {\textbf{Unseen-6} = Val + Pure Test-4 (unselected \texttt{final.pt})};
+      \end{tikzpicture}
+      \end{center}
+      \vspace{4pt}
+      \crimsoncard{Why Report \emph{Both} \texttt{final.pt} and \texttt{best.pt}?}{%
+        \vspace{1pt}
+        {\scriptsize
+        \begin{tabular}{@{}p{1.45cm}p{2.35cm}p{2.45cm}@{}}
+          \toprule
+          \textbf{Checkpoint} & \textbf{How Saved} & \textbf{What It Measures} \\
+          \midrule
+          \texttt{final.pt} & Unconditionally at step $1{,}000{,}000$ & \textbf{Stability} \& no selection bias (exposes late collapse) \\
+          \texttt{best.pt} & Best of 21 evals on \texttt{(stg, x\_val, x\_1-1, sc)} & \textbf{Early-stop peak} (must test on Pure Test-4!) \\
+          \bottomrule
+        \end{tabular}}
+        \vspace{2pt}\\
+        {\scriptsize \emph{Motivation:} Deterministic greedy Mario flips on single-pixel pipe jumps; reporting only peak scores causes selection bias \emph{(Machado et al., 2018; Agarwal et al., 2021)}.}
+      }
+      \vspace{4pt}
+      \begin{center}
+        \tikz\node[rounded corners=1.8pt, fill=softgray, draw=bordergray, inner xsep=8pt, inner ysep=3.5pt, font=\scriptsize\color{charcoal}]
+          {\textbf{Scale of Study:}\; 22 methods $\times$ 3 seeds = \textbf{\color{crimson}66 runs} (\textbf{66M} env steps on KAUST Ibex)};
+      \end{center}
+    \end{column}
+  \end{columns}
+
+  \vfill
+  \takeawaybar{Separating \texttt{Val=\{1-3,2-1\}} from \texttt{Pure Test-4=\{1-4,3-1,4-1,5-1\}} ensures symmetric, leakage-free evaluation across \texttt{final.pt} and \texttt{best.pt}.}
+\end{frame}
+
+% ============================================================================
+% SLIDE 8 — DDQN vs E3B+L2+ANNEAL (fig1_evolution)
+% ============================================================================
+\begin{frame}{Baseline vs.\ Our Method: DDQN vs.\ E3B + L2 + Anneal}
+  \framesubtitle{Identical default-reward 1M-step protocol (3 seeds $\{2,3,5\}$): higher consistency, statistically tied}
+
+  {\centering\includegraphics[width=0.74\textwidth]{figures/fig1_evolution_slide.pdf}\par}
+  \vspace{4pt}
+
+  {\centering\fontsize{7.5}{9.3}\selectfont
+  \begin{tabular}{lcccccc}
+    \toprule
+    \textbf{Method} {\scriptsize(default reward, 1M)} & \textbf{Cleared 1-2} & \textbf{Peak Score} & \textbf{Final Score (\texttt{1M})} & \textbf{Test-4 X (\texttt{final})} & \textbf{Test-4 X (\texttt{best})} & \textbf{Unseen-6 X (\texttt{final})} \\
+    \midrule
+    DDQN (Baseline) & 2 / 3 & $33{,}850 \pm 9{,}097$ & $21{,}300 \pm 638$ & $456 \pm 54$ & $\mathbf{615 \pm 73}$ & $\mathbf{578 \pm 160}$ \\
+    E3B (Raw Eq.~1) & 0 / 3 & $23{,}183 \pm 293$ & $13{,}050 \pm 10{,}699$ & $\mathbf{598 \pm 97}$ & $362 \pm 60$ & $\mathbf{582 \pm 79}$ \\
+    \rowcolor{blushdark}
+    \textbf{E3B + L2 + Warmup/Anneal} & \textbf{3 / 3} & $\mathbf{39{,}450 \pm 2{,}215}$ & $\mathbf{27{,}083 \pm 9{,}472}$ & $475 \pm 91$ & $409 \pm 161$ & $482 \pm 73$ \\
+    \midrule
+    {\color{slate}\emph{Two-sample $t$-test (Anneal vs.\ DDQN)}} & --- & {\color{slate}$p = 0.36$ (n.s.)} & {\color{slate}$p = 0.35$ (n.s.)} & {\color{slate}$p = 0.77$ (n.s.)} & {\color{slate}$p = 0.11$ (n.s.)} & {\color{slate}$p = 0.40$ (n.s.)} \\
+    \bottomrule
+  \end{tabular}\par}
+
+  \vspace{6pt}
+  \begin{columns}[T, totalwidth=\textwidth]
+    \begin{column}{0.485\textwidth}
+      \neutralcard{Where \texttt{E3B+L2+Anneal} Looks Stronger}{%
+        \begin{itemize}\scriptsize
+          \item \textbf{Only method clearing 1-1 \& 1-2 on 3/3 seeds} ($2.00{\pm}0.00$ vs.\ $1.67{\pm}0.58$).
+          \item Peak score $+5{,}600$ higher with \textbf{4.1$\times$ lower std} ($2{,}215$ vs.\ $9{,}097$).
+          \item Higher late return ($5{,}685{\pm}42$ vs.\ $5{,}633{\pm}351$) \& lower TD loss ($1.78$ vs.\ $1.85$).
+        \end{itemize}
+      }
+    \end{column}\hfill
+    \begin{column}{0.485\textwidth}
+      \crimsoncard{Honest Statistical Verdict ($n{=}3$ Seeds)}{%
+        \begin{itemize}\scriptsize
+          \item \textbf{All $p$-values are $> 0.10$ ($p = 0.11$--$0.77$):} with 3 seeds, neither method significantly outperforms the other under default reward!
+          \item Held-out unseen stage completion (flags) is \textbf{0 / 18} for both.
+          \item Note: Raw E3B fails 1-2 ($0/3$) without L2-norm \& annealing!
+        \end{itemize}
+      }
+    \end{column}
+  \end{columns}
+
+  \vfill
+  \takeawaybar{Under Mario's default dense reward, \texttt{E3B+L2+Anneal} and DDQN are \textbf{statistically tied} ($n{=}3$); E3B shows lower variance on 1-2, not a significant win.}
+\end{frame}
+
+% ============================================================================
+% SLIDE 9 — CLAIMS VS REALITY TABLE (Part 4 · 4 min)
+% ============================================================================
+\setpart{Part 4 $\cdot$ Claims vs Reality (4 min)}
+\begin{frame}{Paper's Claims vs.\ Our Reality on \emph{Super Mario Bros}}
+  \framesubtitle{Report Table 3: Contrasting Henaff et al.\ (NeurIPS 2022) with our controlled Mario measurements}
+
+  \vspace{2pt}
+  {\renewcommand{\arraystretch}{1.28}\fontsize{8.1}{10.8}\selectfont
+  \noindent\begin{tabular}{>{\bfseries\color{crimson}}p{2.9cm}p{5.2cm}p{5.2cm}p{5.65cm}}
+    \toprule
+    \textbf{\color{charcoal}Dimension} & \textbf{Paper Claim (NeurIPS 2022)} & \textbf{Default Mario Reality} & \textbf{Verified Root Cause} \\
+    \midrule
+    \rowcolor{softgray}
+    Reward Sparsity & SOTA on \textbf{16 MiniHack tasks}, sparse VizDoom, reward-free Habitat & Dense DDQN already clears 1-1 at 217k \& \texttt{1-2} on 2/3 seeds & \texttt{fastmario} gives $+6\text{ to }+7$/step ($\Delta x$); removing it yields \textbf{\color{crimson}2.3--2.6$\times$} ($p{<}0.01$) \\
+    Contextual MDPs & Episodic resets shine when every episode changes layout & Singleton \texttt{1-1} repeats; even 4-stage dense CMDP favors DDQN late on 2-1 & Dense $\Delta x$ guides DDQN in CMDP too; \textbf{sparsity dominates} over CMDP alone \\
+    \rowcolor{softgray}
+    Algorithmic Host & On-policy IMPALA / PPO consumes fresh episodic bonuses & Off-policy 50k DDQN buffer mixes stale $\beta$ \& drifted $\phi$ (Loss $1.85{\to}2.48$) & Fresh recency replay ($\tau{=}8\text{k}$) hits lowest unclipped TD loss (\textbf{1.74}) \& Test-4 \textbf{720\,px} \\
+    Feature Stability & Running std $\sigma_b$ keeps IDM elliptical bonus well-scaled & Cross-entropy pushes $\|\phi\|_2 \to \mathbf{50.6}$, raw $b \to \mathbf{4{,}528}$ (1-2 drops to $0/3$) & L2-norm + $\lambda{=}0.01$ + $s_0$-seed locks $\|\phi\|_2 \equiv 1.0$, restoring 1-2 ($0/3 \to 3/3$) \\
+    \rowcolor{softgray}
+    Discount Horizon & Uses $\gamma = 0.99$ (100-step effective horizon) & Starter DDQN uses $\gamma = 0.90$ ($10$ steps $\approx 0.67$\,s) & Unclipped $\gamma{=}0.97$ inflates $Q{\to}368$, yet E3B prevents DDQN's collapse ($1.00$ vs.\ $0.33$) \\
+    \bottomrule
+  \end{tabular}}
+
+  \vspace{8pt}
+  \begin{columns}[T, totalwidth=\textwidth]
+    \begin{column}{0.485\textwidth}
+      \neutralcard{Consistent with Prior Literature}{%
+        \textbf{Ta\"iga et al.\ (ICLR 2020)} evaluated bonus-based exploration atop off-policy Rainbow across Atari-57:\\
+        $\bullet$ Huge gains on \emph{sparse hard-exploration} games (Montezuma's Revenge).\\
+        $\bullet$ Minimal gain or \emph{degradation} vs.\ $\epsilon$-greedy on \emph{dense-reward} games.
+      }
+    \end{column}\hfill
+    \begin{column}{0.485\textwidth}
+      \crimsoncard{CMDP 4-Stage Control ($\{1\text{-}1,1\text{-}2,4\text{-}1,5\text{-}1\}$)}{%
+        Even when training across 4 distinct stages with dense $\Delta x$:\\
+        $\bullet$ Late unseen \texttt{2-1}: DDQN $760{\pm}111$ vs.\ E3B $665{\pm}86$\,px.\\
+        $\bullet$ \texttt{best.pt} unseen-4: E3B $596$ vs.\ DDQN $555$\,px (E3B clears 4-1 at \texttt{final.pt}).\\
+        $\Rightarrow$ \emph{Dense reward}, not just single-stage training, masks E3B!
+      }
+    \end{column}
+  \end{columns}
+
+  \vfill
+  \takeawaybar{Our null gap on default Mario directly echoes Ta\"iga et al.\ (2020): next, we test the exact causal culprit --- removing dense $\Delta x$.}
+\end{frame}
+
+% ============================================================================
+% SLIDE 10 — KEY CAUSAL EVIDENCE: SPARSE REWARD EXPERIMENT (fig3 a,b)
+% ============================================================================
+\begin{frame}{Key Evidence: Sparse Milestone Reward Experiment}
+  \framesubtitle{Once dense $\Delta x$ is removed, E3B decisively outperforms DDQN with $p < 0.01$}
+
+  {\centering\includegraphics[width=0.68\textwidth]{figures/fig3_sparse_slide.pdf}\par}
+  \vspace{6pt}
+
+  \begin{columns}[T, totalwidth=\textwidth]
+    \begin{column}{0.43\textwidth}
+      \neutralcard{Calibrated Hard-Exploration Setup (\texttt{R1: Sparse})}{%
+        \begin{itemize}\scriptsize
+          \item \textbf{Random baseline check (20 eps):} Uniform random policy drifts to $594\text{--}898$\,px (blocked by pipes 2--4); crosses $1{,}000$\,px \textbf{0 / 20 times}.
+          \item \textbf{Training-only reward:} Zero $\Delta x, \Delta t$; \textbf{$+50$} once per $1{,}000$\,px stage milestone; \textbf{$+150$} stage clear; \textbf{$-5$} single-fire death (tracked per stage per episode --- no death-farming!).
+          \item \textbf{Zero retuning:} Exact same E3B hyperparams as \texttt{e3b\_l2\_anneal}.
+        \end{itemize}
+      }
+    \end{column}\hfill
+    \begin{column}{0.545\textwidth}
+      {\fontsize{7.4}{9.4}\selectfont
+      \begin{tabular}{lccc}
+        \toprule
+        \textbf{Metric (1M steps, 3 seeds)} & \textbf{Sparse DDQN} & \textbf{Sparse E3B} & \textbf{Gain / $p$-value} \\
+        \midrule
+        \rowcolor{blushdark}
+        Late Online Mean $x$ (px) & $694 \pm 151$ & $\mathbf{1{,}612 \pm 158}$ & \textbf{2.32$\times$} \;(\color{crimson}$\mathbf{p=0.0019}$**) \\
+        \rowcolor{blushdark}
+        Late True Env Return & $800 \pm 242$ & $\mathbf{2{,}091 \pm 228}$ & \textbf{2.61$\times$} \;(\color{crimson}$\mathbf{p=0.0026}$**) \\
+        Best Greedy \texttt{1-1} $x$ (px) & $1{,}115 \pm 450$ & $\mathbf{2{,}055 \pm 232}$ & \textbf{1.84$\times$} \;($p=0.032$*) \\
+        Peak Game Score & $467 \pm 551$ & $\mathbf{1{,}567 \pm 379}$ & \textbf{3.36$\times$} \;($p=0.046$*) \\
+        Unseen-6 Mean $x$ (\texttt{final}) & $222 \pm 259$ & $\mathbf{334 \pm 167}$ & $+112$\,px \;($p=0.56$) \\
+        Stage \texttt{1-1} Flag Clears & 0 / 3 & 0 / 3 & both 0 within 1M \\
+        \bottomrule
+      \end{tabular}}\\[3pt]
+      {\fontsize{6.9}{8.5}\selectfont\color{slate}\emph{Note:} E3B reaches $1{,}612$\,px online --- matching dense DDQN ($1{,}592$\,px) \textbf{without any dense $\Delta x$!} Welch's $t$-test also gives $p{=}0.0019$ (distance) and $p{=}0.0026$ (return).}
+    \end{column}
+  \end{columns}
+
+  \vfill
+  \takeawaybar{E3B is \emph{not} broken on Mario --- the default dense $\Delta x$ reward masked the exploration problem; removing it gives $2.3\times$/$2.6\times$ wins ($p<0.01$).}
+\end{frame}
+
+% ============================================================================
+% SLIDE 11 — PAPER FIGURE 6 CORE COMPONENT ABLATIONS (fig2)
+% ============================================================================
+\begin{frame}{Core Component Ablations (Reproducing Paper Figure 6)}
+  \framesubtitle{Starting from full Raw E3B ($\beta{=}1.5, \lambda{=}0.1$), remove one pillar at a time (1M steps, 3 seeds)}
+
+  \begin{center}
+    \includegraphics[width=0.76\textwidth]{figures/fig2_ablations_slide.pdf}
+  \end{center}
+  \vspace{-2pt}
+
+  \begin{columns}[T, totalwidth=\textwidth]
+    \begin{column}{0.52\textwidth}
+      {\fontsize{7.2}{9.4}\selectfont
+      \begin{tabular}{lcccc}
+        \toprule
+        \textbf{Method} & \textbf{Removed} & \textbf{Peak 1-2} & \textbf{Raw $b$ (1M)} & \textbf{Unseen-6 $p$ vs Full} \\
+        \midrule
+        \textbf{Full Raw E3B} & None & 0 / 3 & $4{,}527.7$ & ref.\ ($582{\pm}79$) \\
+        \texttt{e3b\_q\_encoder} & Separate IDM & 1 / 3 & $181.1$ & $p = 0.23$ (n.s.) \\
+        \texttt{e3b\_random} & IDM learning & 0 / 3 & $0.1$ & $p = 0.12$ (n.s.) \\
+        \rowcolor{blushdark}
+        \textbf{\texttt{e3b\_nonepisodic}} & \textbf{Episodic reset} & \textbf{2 / 3} & $\mathbf{0.0}$ & {\color{crimson}$\mathbf{p = 0.027}$* (sig.)} \\
+        \bottomrule
+      \end{tabular}}
+    \end{column}\hfill
+    \begin{column}{0.455\textwidth}
+      \crimsoncard{Interpreting Significance Honestly}{%
+        \begin{itemize}\scriptsize
+          \item \textbf{Non-Episodic is \emph{statistically significant}} ($p{=}0.027$ Unseen-6; $p{=}0.022$ Test-4): lifetime $C_t$ grows unboundedly $\Rightarrow$ raw bonus collapses to \textbf{$0.0$}, silently reverting to pure DDQN (memorizes 1-2, worst unseen transfer!).
+          \item \textbf{Random \& Q-Encoder} both drop mean unseen $x$ by $>200$\,px, \textbf{but have high 3-seed variance} ($\pm 192$ / $\pm 235$) $\Rightarrow$ inside statistical noise at $n{=}3$.
+        \end{itemize}
+      }
+    \end{column}
+  \end{columns}
+
+  \vfill
+  \takeawaybar{Removing episodic reset significantly destroys unseen generalization ($582{\to}320$\,px, $p{=}0.027$); random/Q-encoder drops lie within 3-seed noise.}
+\end{frame}
+
+% ============================================================================
+% SLIDE 12 — ITERATIONS 1–2: L2-NORM & BETA WARMUP/ANNEAL (Part 5 · 4 min)
+% ============================================================================
+\setpart{Part 5 $\cdot$ Variations (4 min)}
+\begin{frame}{Design Variations (Iter.\ 1--2): Stabilizing E3B}
+  \framesubtitle{Hypothesis-driven iteration: ``We changed $X$ because we observed $Y$''}
+
+  \begin{center}
+    \includegraphics[width=0.98\textwidth]{figures/fig4_diagnostics_slide.pdf}
+  \end{center}
+  \vspace{1pt}
+
+  \begin{columns}[T, totalwidth=\textwidth]
+    \begin{column}{0.485\textwidth}
+      \crimsoncard{Iteration 1: Bounding Norm Drift (\texttt{e3b} $\to$ \texttt{e3b\_l2})}{%
+        \begin{itemize}\scriptsize
+          \item \textbf{Observed ($Y$):} IDM cross-entropy pushes logit scale up $\Rightarrow$ $\|\phi(s)\|_2 \to \mathbf{50.62}$ (Panel~a); since $b \propto \|\phi\|^2$, raw bonus explodes to \textbf{$4{,}527.7$}, inflating $Q$ ($124.1$) \& TD loss ($2.48$). Stage~1-2 = \textbf{0/3}.
+          \item \textbf{Changed ($X$):} L2-normalize $\phi \leftarrow \phi/\|\phi\|_2$, rescale ridge $\lambda{:}0.1\to 0.01$, seed $C_0^{-1}$ with $s_0$, clip normalized bonus at $5.0$.
+          \item \textbf{Result ($Z$):} $\|\phi\|_2 \equiv \mathbf{1.00}$, raw $b = 12.9$, TD loss $2.48{\to}2.18$, Stage~1-2 \textbf{$0/3 \to 2/3$}, peak score $+10{,}667$ ($23.2\text{k}{\to}33.9\text{k}$).
+        \end{itemize}
+      }
+    \end{column}\hfill
+    \begin{column}{0.485\textwidth}
+      \crimsoncard{Iteration 2: Warmup \& Anneal (\texttt{e3b\_l2} $\to$ \texttt{e3b\_l2\_anneal})}{%
+        \begin{itemize}\scriptsize
+          \item \textbf{Observed ($Y$):} \texttt{e3b\_l2} still cleared 1-1 slowly ($350\text{k}$ vs.\ DDQN $217\text{k}$) because early IDM accuracy is near random ($\sim 24\%$, Panel~b); constant $\beta{=}1.5$ kept late $Q$ inflated ($121.7$) and disrupted tight Stage~1-2 jumps.
+          \item \textbf{Changed ($X$):} $50\text{k}$-step linear $\beta$ warmup ($0 \to 0.4$) while IDM learns features, then linear anneal ($0.4 \to 0.05$) through 1M steps.
+          \item \textbf{Result ($Z$):} First 1-1 clear speeds up by \textbf{83k steps} ($267\text{k}$), TD loss drops to \textbf{1.78} ($Q{=}113.4$), and \textbf{3/3 seeds clear Stage~1-2} (peak \textbf{39,450}).
+        \end{itemize}
+      }
+    \end{column}
+  \end{columns}
+
+  \vfill
+  \takeawaybar{Two targeted diagnostic fixes --- L2 normalization ($\|\phi\|_2{=}1$) and $\beta$ warmup/annealing --- turn a failing $0/3$ raw E3B into $3/3$ Stage~1-2 clears.}
+\end{frame}
+
+% ============================================================================
+% SLIDE 13 — ITERATION 3: PARETO / DECOUPLED / HYBRID (Report Table 5)
+% ============================================================================
+\begin{frame}{Design Variations (Iter.\ 3): Exploitation vs.\ Generalization}
+  \framesubtitle{Can a higher $\beta$ floor or separate $Q_{\mathrm{int}}$ network (NGU / Agent57 style) win \emph{both} 1-2 and unseen levels?}
+
+  \begin{columns}[c, totalwidth=\textwidth]
+    \begin{column}{0.56\textwidth}
+      {\fontsize{7.0}{9.5}\selectfont
+      \begin{tabular}{llcccc}
+        \toprule
+        \textbf{Variant} & \textbf{Mechanism} & \textbf{1st 1-1} & \textbf{1-2} & \textbf{Peak Score} & \textbf{Unseen-6 (\texttt{fin})} \\
+        \midrule
+        \rowcolor{blushdark}
+        \texttt{l2\_anneal} & $\beta_{\text{rew}}: 0.40{\to}0.05$ & $267\text{k}$ & \textbf{3/3} & $\mathbf{39{,}450{\pm}2.2\text{k}}$ & $482{\pm}73$ \\
+        \texttt{l2\_pareto} & $\beta_{\text{rew}}: 0.50{\to}0.20$ & $267\text{k}$ & 0/3 & $24{,}500{\pm}1.2\text{k}$ & $497{\pm}157$ \\
+        \texttt{decoupled\_b1} & $Q_{\text{ext}} + 1.0\,Q_{\text{int}}$ & $\mathbf{233\text{k}}$ & 0/3 & $23{,}167{\pm}1.6\text{k}$ & $\mathbf{580{\pm}74}$ \\
+        \texttt{decoupled\_b25} & $Q_{\text{ext}} + (2.5{\to}1)Q_{\text{int}}$ & $\mathbf{233\text{k}}$ & 1/3 & $28{,}300{\pm}9.4\text{k}$ & $524{\pm}65$ \\
+        \texttt{hybrid} & $\beta_{\text{rew}}{:}0.3{\to}.05 + 1.2 Q_{\text{int}}$ & $250\text{k}$ & 1/3 & $28{,}617{\pm}8.8\text{k}$ & $514{\pm}5$ \\
+        \midrule
+        {\color{slate}DDQN Base} & {\color{slate}pure $\epsilon$-greedy} & {\color{slate}$217\text{k}$} & {\color{slate}2/3} & {\color{slate}$33{,}850{\pm}9.1\text{k}$} & {\color{slate}$578{\pm}160$} \\
+        \bottomrule
+      \end{tabular}}\par
+      \vspace{8pt}
+      \crimsoncard{Key Findings From Report Table 5}{%
+        \begin{itemize}\scriptsize
+          \item \textbf{Razor-sharp pipe sensitivity:} Lifting the late anneal floor from just $0.05 \to 0.20$ (\texttt{pareto}) improves unseen $x$ ($482{\to}497$, Test-4 $475{\to}513$), but drops Stage~1-2 completion from \textbf{3/3 $\to$ 0/3}!
+          \item \textbf{Decoupling $Q_{\mathrm{int}}$} (32-ch head, Badia et al.\ 2020) speeds 1-1 clear ($233\text{k}$), removes Q-inflation ($113.1$--$114.0$), and restores Unseen-6 to \textbf{$580{\pm}74$} (matching Raw E3B at lower loss $1.82$).
+          \item \textbf{Off-policy behavior shift} still limits decoupled/hybrid Stage~1-2 clears to $0/3$--$1/3$ (\texttt{hybrid} seed~3 hits $38{,}750$ verified).
+        \end{itemize}
+      }
+    \end{column}\hfill
+    \begin{column}{0.42\textwidth}
+      \begin{center}
+        \includegraphics[width=0.99\linewidth]{figures/fig6_pareto_slide.pdf}\\[2pt]
+        {\fontsize{6.8}{8.4}\selectfont\color{slate}Error bars show $\pm 1$ SEM across 3 seeds. Lowering late bonus trades unseen generalization for precise Stage~1-2 execution.}
+      \end{center}
+    \end{column}
+  \end{columns}
+
+  \vfill
+  \takeawaybar{With a single network on default Mario, there is a clean \textbf{Pareto trade-off}: shutting off $\beta$ masters 1-2; keeping exploration active lifts unseen $x$.}
+\end{frame}
+
+% ============================================================================
+% SLIDE 14 — ITERATIONS 4–5: REWARD CLIP, DEATH PEN, GAMMA, FRESH REPLAY (fig5)
+% ============================================================================
+\begin{frame}{Design Variations (Iter.\ 4--5): Reward, Horizon \& Replay}
+  \framesubtitle{Matched DDQN vs.\ E3B paired comparisons across reward scaling, death penalty, $\gamma{=}0.97$, and fresh replay}
+
+  \begin{center}
+    \includegraphics[width=0.88\textwidth]{figures/fig5_diag_pairs_slide.pdf}
+  \end{center}
+  \vspace{-1pt}
+
+  \begin{columns}[T, totalwidth=\textwidth]
+    \begin{column}{0.242\textwidth}
+      \crimsoncard{R2: Reward Clip ($r/10$)}{%
+        \scriptsize $\mathrm{clip}(r_{\mathrm{raw}}/10, -2.5, 2.5)$\\
+        $\bullet$ TD loss drops \textbf{40$\times$} ($0.04$).\\
+        $\bullet$ \texttt{final.pt} stg: $1.00{\to}\mathbf{1.67}$.\\
+        $\bullet$ E3B fastest 1-1 (\textbf{200k}), top score (\textbf{34.2k} fin / \textbf{43.5k} s3).\\
+        $\bullet$ DDQN leads Unseen-6 ($654$).
+      }
+    \end{column}\hfill
+    \begin{column}{0.242\textwidth}
+      \neutralcard{R3: DeathPen ($-75$)}{%
+        \scriptsize Extra $-65$ on life loss ($+50$ clear)\\
+        $\bullet$ Sharp negative TD spikes (loss $2.16$--$2.24$, 1-2 drops to $1/3$).\\
+        $\bullet$ E3B still beats DDQN on \texttt{final} stg ($1.33$ vs.\ $1.00$) \& unseen ($+158$\,px Unseen-6, $+179$\,px Test-4).
+      }
+    \end{column}\hfill
+    \begin{column}{0.242\textwidth}
+      \neutralcard{Gamma ($\gamma{=}0.97$)}{%
+        \scriptsize Horizon $10 \to 33.3$ steps ($2.2$\,s)\\
+        $\bullet$ Unclipped $Q$ explodes $3.2\times$ ($114{\to}368$), 1-2 = $0/3$.\\
+        $\bullet$ \textbf{E3B prevents collapse:} \texttt{final} stg $\mathbf{1.00}$ vs.\ DDQN $0.33$ (2/3 seeds forgot 1-1!).
+      }
+    \end{column}\hfill
+    \begin{column}{0.242\textwidth}
+      \crimsoncard{Fresh Replay ($\tau{=}8\text{k}$)}{%
+        \scriptsize $r = r^{\text{ext}} + \beta(t)e^{-\text{age}/8\text{k}}\tilde{b}$\\
+        $\bullet$ \textbf{Lowest unclipped TD loss} across all 66 runs (\textbf{1.74}).\\
+        $\bullet$ \textbf{Top \texttt{best.pt} Pure Test-4} (\textbf{720$\pm$223\,px}, $+105$ vs.\ DDQN).\\
+        $\bullet$ Avg weight $0.16\times \Rightarrow$ needs larger $\beta_0$.
+      }
+    \end{column}
+  \end{columns}
+
+  \vfill
+  \takeawaybar{Across all 5 paired single-start regimes, E3B beats matched DDQN on uncherry-picked \texttt{final.pt} score \textbf{5/5 times} (and \textbf{4/5} on Pure Test-4).}
+\end{frame}
+
+% ============================================================================
+% SLIDE 15 — FINAL RESULTS, LIMITATIONS & CONCLUSIONS (Part 6 · 2 min)
+% ============================================================================
+\setpart{Part 6 $\cdot$ Final Results (2 min)}
+\begin{frame}{Final Configuration, Limitations \& Conclusions}
+  \framesubtitle{Synthesizing 66 one-million-step runs across 22 configurations and 3 random seeds}
+
+  \begin{columns}[T, totalwidth=\textwidth]
+    \begin{column}{0.49\textwidth}
+      \crimsoncard{Recommended Final E3B Configuration}{%
+        \begin{itemize}\scriptsize
+          \item \textbf{Core method:} Separate 32-ch IDM encoder ($d{=}128$, 260k params) + batched Sherman--Morrison $C_t^{-1}$ (reset on done \& life loss).
+          \item \textbf{Essential stabilization:} L2-normalized $\phi(s)$ ($\|\phi\|_2\equiv 1$), ridge $\lambda{=}0.01$, $s_0$-seeding, Welford $\sigma_b$, bonus clip $5.0$.
+          \item \textbf{Schedule:} 50k IDM warmup + linear $\beta$ anneal ($0.4\to 0.05$ default; $0.15\to 0.01$ with \texttt{r/10} reward clip).
+          \item \textbf{Submitted checkpoint (\texttt{submission/final.pt}):} \texttt{r2\_clip\_e3b} (s3 \texttt{best.pt}) scores \textbf{2 stages, 43,450} on unmodified \texttt{verify.py} (\emph{default-reward \texttt{e3b\_l2\_anneal} s2: 2 / 42,000; note that raw score is only a minor part of the project}).
+        \end{itemize}
+      }
+      \vspace{5pt}
+      \neutralcard{Honest Limitations}{%
+        \begin{itemize}\scriptsize
+          \item \textbf{0 / 22 methods cleared any strictly unseen level} within 1M steps (visual theme shift, small 3-layer grayscale CNN without augmentation, greedy argmax stalls on novel pipes).
+          \item Sparse \texttt{R1} reached $2{,}055 / 3{,}161$\,px (neither cleared \texttt{1-1} in 1M steps).
+          \item Small sample size ($n{=}3$ seeds) yields high variance on single-episode greedy rollouts.
+        \end{itemize}
+      }
+    \end{column}\hfill
+    \begin{column}{0.48\textwidth}
+      % Main Conclusion Hero Box
+      \begin{tikzpicture}
+        \node[rectangle, rounded corners=2.2pt, fill=crimson, text=white,
+              text width=\dimexpr\linewidth-18pt\relax, inner xsep=9pt, inner ysep=8pt, anchor=north west] (con) {%
+          {\fontsize{9.6}{11.5}\selectfont\bfseries Core Conclusion}\\[5pt]
+          {\fontsize{8.7}{12.0}\selectfont
+            \textbf{1.} E3B is \textbf{genuinely effective when rewards are sparse}: removing dense $\Delta x$ yields \textbf{2.32$\times$ distance ($p{=}0.0019$)} and \textbf{2.61$\times$ return ($p{=}0.0026$)}.\\[4pt]
+            \textbf{2.} Under Mario's \textbf{default dense reward}, stabilized E3B \textbf{ties DDQN} statistically ($p{>}0.10$), while giving tighter variance (\textbf{3/3} 1-2 clears) and \textbf{5/5} \texttt{final.pt} score edge.\\[4pt]
+            \textbf{3.} \textbf{Episodic reset} is the most critical ablation ($582{\to}320$\,px, $p{=}0.027$), and \textbf{L2-norm + warmup/anneal} are mandatory for off-policy DDQN.
+          }
+        };
+      \end{tikzpicture}
+      \vspace{5pt}
+      \neutralcard{Promising Next Steps (Future Work)}{%
+        \begin{itemize}\scriptsize
+          \item Combine our three strongest discoveries: \textbf{reward clipping (\texttt{r2\_clip}) + longer horizon ($\gamma{=}0.97$) + rescaled fresh replay ($\tau{=}8\text{k}$)}.
+          \item Add random-shift image augmentation (DrQ) or on-policy PPO host.
+        \end{itemize}
+      }
+    \end{column}
+  \end{columns}
+
+  \vspace{16pt}
+  \begin{center}
+    {\fontsize{13.0}{15.5}\selectfont\bfseries\color{crimson}Thank You! \quad$\cdot$\quad Questions \& Discussion}\\[3pt]
+    {\fontsize{8.0}{9.8}\selectfont\color{slate}\href{https://github.com/xiehuanyi/cs224-mario-e3b}{\texttt{github.com/xiehuanyi/cs224-mario-e3b}}}
+  \end{center}
+
+  \vfill
+      \begin{tikzpicture}[remember picture, overlay]
+        \node[rectangle, rounded corners=1.2pt, fill=blush, draw=crimson!30, line width=0.45pt,
+              text width=\dimexpr\paperwidth-1.70cm-14pt\relax, inner xsep=7pt, inner ysep=3.2pt,
+              anchor=south west, font=\fontsize{7.4}{8.8}\selectfont\color{slate}, align=center]
+          at ([xshift=0.85cm, yshift=22pt]current page.south west)
+          {\textbf{\color{crimson}Team \& Suggested Speaking Split:}\;\;
+           \textbf{Huanyi Xie} (Slides 1--4, Core E3B) \;\textbar\;
+           \textbf{Yanbo Cao} (Slides 5--6, Mario Impl.\ \& GPU) \;\textbar\;
+           \textbf{An Zhong} (Slides 7--8, 12--13, Baseline \& Variations) \;\textbar\;
+           \textbf{Xinyu Liu} (Slides 9--11, 14--15, Diagnostics \& Results)};
+      \end{tikzpicture}
+\end{frame}
+
+\end{document}
